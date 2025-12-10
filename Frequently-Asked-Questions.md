@@ -1,6 +1,4 @@
-## 10. FAQ
-
-### 10.1 General Questions
+### General Questions
 
 **Q: What is qBittorrent Automation?**
 
@@ -33,7 +31,7 @@ A: Yes! The system has several safety features:
 
 A: Yes! The system is Python-based and works on Windows, Linux, and macOS. You'll need Python 3.8+ and the required dependencies (`requests`, `pyyaml`).
 
-### 10.2 Configuration Questions
+### Configuration Questions
 
 **Q: Where should I put my config files?**
 
@@ -83,7 +81,7 @@ python triggers/manual.py --trace
 
 This logs all API calls, field accesses, and condition evaluations.
 
-### 10.3 Field & Condition Questions
+### Field & Condition Questions
 
 **Q: How do I know what fields are available?**
 
@@ -178,7 +176,7 @@ A: The current state string, one of:
 - `forcedUP` - Force seeding
 - `forcedDL` - Force downloading
 
-### 10.4 Trigger Questions
+### Trigger Questions
 
 **Q: How often do scheduled triggers run?**
 
@@ -244,7 +242,7 @@ A:
 
 Both use `trigger: manual` or `trigger: scheduled` in rules.
 
-### 10.5 Action Questions
+### Action Questions
 
 **Q: Will `stop` action pause a torrent that's already paused?**
 
@@ -320,7 +318,7 @@ actions:
 
 All three actions will execute if conditions match.
 
-### 10.6 Performance Questions
+### Performance Questions
 
 **Q: How many API calls does the system make?**
 
@@ -390,7 +388,7 @@ A: Depends on:
 
 Use `--trace` to see timing breakdowns.
 
-### 10.7 Error & Troubleshooting Questions
+### Error & Troubleshooting Questions
 
 **Q: I'm getting `401 Unauthorized` errors**
 
@@ -458,7 +456,7 @@ A: Check:
 3. **Conditions**: Rule may not be matching (use `--trace`)
 4. **stop_on_match**: Earlier rule may have matched first
 
-### 10.8 Docker & Deployment Questions
+### Docker & Deployment Questions
 
 **Q: Can I run this in Docker?**
 
