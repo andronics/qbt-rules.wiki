@@ -1,7 +1,4 @@
-
-## 11. Troubleshooting
-
-### 11.1 Common Issues
+### Common Issues
 
 #### Issue: "Connection refused" to qBittorrent
 
@@ -139,7 +136,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
    value: '.*\.mkv$'  # Matches ".mkv" extension
    ```
 
-### 11.2 Debugging Commands
+### Debugging Commands
 
 #### Check qBittorrent API access
 
@@ -191,7 +188,7 @@ python --version
 pip list | grep -E '(requests|pyyaml)'
 ```
 
-### 11.3 Log Analysis
+### Log Analysis
 
 #### Understanding log levels
 
@@ -237,7 +234,7 @@ pip list | grep -E '(requests|pyyaml)'
 [TRACE] Result: True
 ```
 
-### 11.4 Performance Issues
+### Performance Issues
 
 #### Slow execution with many torrents
 
