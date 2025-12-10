@@ -6,7 +6,7 @@ A powerful Python-based rules engine for automating torrent management in qBitto
 
 - [Introduction](introduction)
 - [Quick Start](quick-start)
-- [In-Depth Configuration](In‐Depth-Configuration)
+- [In-Depth Configuration](in‐depth-configuration)
 - [Rules Architecture](rules-architecture)
 - [Triggers](triggers)
 - [Conditions](conditions)
