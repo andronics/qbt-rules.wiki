@@ -1,8 +1,6 @@
-## 13. Contributing
-
 We welcome contributions to qBittorrent Automation!
 
-### 13.1 How to Contribute
+### How to Contribute
 
 1. **Fork the repository** on GitHub
 2. **Create a feature branch:**
@@ -24,14 +22,14 @@ We welcome contributions to qBittorrent Automation!
    ```
 6. **Create a Pull Request** with description of changes
 
-### 13.2 Code Style
+### Code Style
 
 - Follow PEP 8 style guide
 - Use descriptive variable names
 - Add docstrings to functions
 - Keep functions focused and modular
 
-### 13.3 Testing
+### Testing
 
 Before submitting PR:
 
@@ -50,7 +48,7 @@ python -c "import yaml; yaml.safe_load(open('config/rules.example.yml'))"
 python triggers/manual.py --dry-run
 ```
 
-### 13.4 Reporting Issues
+### Reporting Issues
 
 When reporting bugs, include:
 
