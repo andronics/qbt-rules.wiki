@@ -1,6 +1,4 @@
-## 12. Advanced Topics
-
-### 12.1 Performance Optimization
+### Performance Optimization
 
 #### Field Access Optimization
 
@@ -67,7 +65,7 @@ Rules execute top-to-bottom. Order matters for performance:
     # This only runs if private tracker rule didn't match
 ```
 
-### 12.2 Security Best Practices
+### Security Best Practices
 
 #### Credential Management
 
@@ -113,7 +111,7 @@ If running webhook listeners:
 3. **Use reverse proxy** with HTTPS for remote access
 4. **Implement rate limiting** to prevent abuse
 
-### 12.3 Integration Patterns
+### Integration Patterns
 
 #### Integration with Sonarr/Radarr
 
@@ -184,7 +182,7 @@ actions:
       message: "Torrent {info.name} completed!"
 ```
 
-### 12.4 Extending the System
+### Extending the System
 
 #### Adding Custom Operators
 
@@ -276,7 +274,7 @@ Use in rules:
     - type: recheck
 ```
 
-### 12.5 Scaling Strategies
+### Scaling Strategies
 
 #### Horizontal Scaling
 
