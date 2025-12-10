@@ -1,5 +1,3 @@
-# Actions
-
 Actions execute when rule conditions match. Multiple actions can be specified per rule and execute sequentially.
 
 ### Overview
