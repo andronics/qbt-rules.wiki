@@ -1,6 +1,3 @@
-
-## Triggers
-
 Triggers determine **when** and **how** rules execute.
 
 ### Overview
