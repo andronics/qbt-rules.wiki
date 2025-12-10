@@ -1,5 +1,3 @@
-# Examples
-
 This section provides real-world rule examples organised by common use cases.
 
 ### Content Organisation
