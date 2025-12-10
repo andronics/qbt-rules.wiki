@@ -1,5 +1,3 @@
-## License
-
 This project is released into the **public domain** under the [Unlicense](https://unlicense.org/).
 
 You are free to:
