@@ -16,5 +16,5 @@ A powerful Python-based rules engine for automating torrent management in qBitto
 - [Frequently Asked Questions](frequently-asked-question)
 - [Troubleshooting](troubleshooting)
 - [Advanced Topics](advanced-topics)
-- [Contributing](#contributing)
-- [License](#license)
+- [Contributing](contributing)
+- [License](license)
