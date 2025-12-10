@@ -19,7 +19,7 @@ qBittorrent Automation provides access to 8 different API endpoint categories th
 - **Global fields**: Cached after first use, shared across all torrents
 - **Collection fields** (trackers, files, peers, webseeds): Return lists, operators check ANY item
 
-### info.* (Core Torrent Data)
+### Core Torrent Data
 
 **No additional API calls required - already loaded**
 
@@ -93,7 +93,7 @@ qBittorrent Automation provides access to 8 different API endpoint categories th
   value: -1  # Has completed
 ```
 
-### trackers.* (Tracker Collection)
+### Tracker Collection
 
 **One API call per torrent (cached after first use)**
 
@@ -148,7 +148,7 @@ qBittorrent Automation provides access to 8 different API endpoint categories th
   value: [0, 4]
 ```
 
-### files.* (File Collection)
+### File Collection
 
 **One API call per torrent (cached after first use)**
 
@@ -196,7 +196,7 @@ qBittorrent Automation provides access to 8 different API endpoint categories th
   value: 5368709120  # > 5GB
 ```
 
-### properties.* (Extended Properties)
+### Extended Properties
 
 **One API call per torrent (cached after first use)**
 
@@ -238,7 +238,7 @@ Contains extended metadata not available in `info.*`.
 
 **Note:** Most data overlaps with `info.*`. Use `properties.*` only when you need fields not available in `info.*`.
 
-### transfer.* (Global Transfer Info)
+### Global Transfer Info
 
 **Single API call per execution (cached, shared across all torrents)**
 
@@ -267,7 +267,7 @@ Global transfer statistics for the entire qBittorrent instance.
   value: "connected"
 ```
 
-### app.* (Application Preferences)
+### Application Preferences
 
 **Single API call per execution (cached, shared across all torrents)**
 
