@@ -46,6 +46,14 @@ qbt-rules is a Python-based rules engine that automates torrent management throu
 
 ✅ **qBittorrent v5.0+ Support** - Uses latest API endpoints
 
+✅ **Custom Triggers** *(v0.3.0+)* - Define your own trigger names for flexible scheduling
+
+✅ **Trigger-Agnostic Mode** *(v0.3.0+)* - Run all rules regardless of trigger filters
+
+✅ **Human-Readable Sizes** *(v0.3.0+)* - Use intuitive syntax like `"50GB"` or `"100MB"`
+
+✅ **Nested Conditions** - Complex boolean logic with nested `all`/`any`/`none` groups
+
 ### Requirements
 
 - **Python:** 3.8 or higher

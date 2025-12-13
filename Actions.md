@@ -393,14 +393,14 @@ actions:
 ```
 
 ```yaml
-# Tag completed large downloads
+# Tag completed large downloads (v0.3.0+ syntax)
 - name: "Tag large completed downloads"
   conditions:
     trigger: on_completed
     all:
       - field: info.size
-        operator: ">"
-        value: 10737418240  # > 10GB
+        operator: larger_than
+        value: "10GB"
   actions:
     - type: add_tag
       params:
@@ -601,14 +601,14 @@ actions:
 **Example:**
 
 ```yaml
-# Limit large downloads
+# Limit large downloads (v0.3.0+ syntax)
 - name: "Throttle large downloads"
   conditions:
     trigger: on_added
     all:
       - field: info.size
-        operator: ">"
-        value: 21474836480  # > 20GB
+        operator: larger_than
+        value: "20GB"
   actions:
     - type: set_download_limit
       params:
