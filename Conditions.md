@@ -299,6 +299,100 @@ conditions:
 #    AND NOT (private tracker)
 ```
 
+### Nested Conditions (Advanced)
+
+**New Feature:** You can nest `all`, `any`, and `none` groups inside each other for complex logical expressions.
+
+**How It Works:**
+- Instead of a field condition, provide another group (`all`, `any`, or `none`)
+- Nesting can be multiple levels deep
+- Useful for expressing complex boolean logic
+
+**Pattern 1: Nested ANY inside ALL**
+
+```yaml
+conditions:
+  all:
+    - field: info.state
+      operator: in
+      value: [uploading, stalledUP, pausedUP]
+    - any:  # Nested any group
+        - field: info.ratio
+          operator: ">="
+          value: 5.0
+        - field: info.completion_on
+          operator: older_than
+          value: "90 days"
+# Match: (state is uploading/stalledUP/pausedUP) AND (ratio >= 5.0 OR completed > 90 days ago)
+```
+
+**Pattern 2: Nested ALL inside ANY**
+
+```yaml
+conditions:
+  any:
+    - all:  # Nested all group
+        - field: info.ratio
+          operator: ">="
+          value: 1.0
+        - field: info.state
+          operator: "=="
+          value: uploading
+    - field: info.ratio
+      operator: "<"
+      value: 0.1
+# Match: ((ratio >= 1.0 AND state = uploading) OR ratio < 0.1)
+```
+
+**Pattern 3: Nested NONE inside ALL**
+
+```yaml
+conditions:
+  all:
+    - field: info.size
+      operator: larger_than
+      value: "10GB"
+    - none:  # Nested none group
+        - field: info.category
+          operator: in
+          value: [keep, seedbox]
+        - field: trackers.url
+          operator: contains
+          value: ".private"
+# Match: size > 10GB AND NOT (in keep/seedbox OR private tracker)
+```
+
+**Pattern 4: Multiple Nesting Levels**
+
+```yaml
+conditions:
+  all:
+    - field: info.state
+      operator: "=="
+      value: uploading
+    - any:  # Level 1 nesting
+        - field: info.ratio
+          operator: ">="
+          value: 3.0
+        - all:  # Level 2 nesting
+            - field: info.completion_on
+              operator: older_than
+              value: "30 days"
+            - none:  # Level 3 nesting
+                - field: info.category
+                  operator: "=="
+                  value: keep
+# Match: state = uploading AND (ratio >= 3.0 OR (completed > 30 days AND NOT keep category))
+```
+
+**Use Cases:**
+- **Complex cleanup rules** - Multiple criteria with fallbacks
+- **Conditional seeding** - Different strategies based on tracker type
+- **Priority management** - Tiered priority based on multiple factors
+- **Smart categorization** - Category selection with multiple decision paths
+
+**Performance Note:** Nested conditions are evaluated depth-first. Place cheaper conditions (e.g., `info.*` fields) at outer levels when possible.
+
 ### Operator Reference
 
 **Equality Operators**

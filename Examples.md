@@ -486,6 +486,94 @@ This section provides real-world rule examples organised by common use cases.
         limit: -1  # Unlimited
 ```
 
+#### Nested Conditions (Advanced Logic)
+
+**New Feature:** Nest `all`, `any`, and `none` groups for complex boolean logic.
+
+```yaml
+# Complex cleanup rule with nested conditions
+- name: "Smart cleanup: old or well-seeded torrents"
+  enabled: true
+  conditions:
+    trigger: scheduled
+    all:
+      - field: info.state
+        operator: in
+        value: [uploading, stalledUP, pausedUP]
+      - any:  # Nested: Either high ratio OR old with decent ratio
+          - field: info.ratio
+            operator: ">="
+            value: 5.0
+          - all:  # Nested level 2
+              - field: info.completion_on
+                operator: older_than
+                value: "90 days"
+              - field: info.ratio
+                operator: ">="
+                value: 1.5
+  actions:
+    - type: add_tag
+      params:
+        tags: ["cleanup-candidate"]
+# Matches: seeding AND (ratio >= 5.0 OR (completed > 90 days AND ratio >= 1.5))
+```
+
+```yaml
+# Tiered priority based on multiple factors
+- name: "Priority seeding: underseed OR private tracker"
+  enabled: true
+  conditions:
+    trigger: on_completed
+    any:  # Top-level OR
+      - all:  # Nested: Private tracker with low seeders
+          - field: trackers.url
+            operator: contains
+            value: ".private"
+          - field: info.num_complete
+            operator: "<="
+            value: 3
+      - all:  # Nested: Public but very low seeders
+          - field: trackers.url
+            operator: not_contains
+            value: ".private"
+          - field: info.num_complete
+            operator: "=="
+            value: 1
+  actions:
+    - type: force_start
+    - type: set_upload_limit
+      params:
+        limit: -1  # Unlimited
+    - type: add_tag
+      params:
+        tags: ["priority-seed"]
+# Matches: (private AND <= 3 seeders) OR (public AND only 1 seeder)
+```
+
+```yaml
+# Exclude multiple categories with nested NONE
+- name: "Apply limits except to important categories"
+  enabled: true
+  conditions:
+    trigger: scheduled
+    all:
+      - field: info.ratio
+        operator: ">="
+        value: 2.0
+      - none:  # Nested: NOT in any important category
+          - field: info.category
+            operator: in
+            value: [keep, seedbox, private-important]
+          - field: info.tags
+            operator: contains
+            value: "must-seed"
+  actions:
+    - type: set_upload_limit
+      params:
+        limit: 524288  # 512 KB/s
+# Matches: ratio >= 2.0 AND NOT (important category OR must-seed tag)
+```
+
 ### Scheduled Maintenance Examples
 
 **Note:** Scheduling is controlled by cron, not by rules. Use `qbt-rules --trigger scheduled` in your crontab.

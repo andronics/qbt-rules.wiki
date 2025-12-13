@@ -3,21 +3,21 @@
 
 ```
 ┌─────────────────────────────────────────┐
-│ Trigger Execution                        │
-│ (manual/scheduled/on_added/on_completed) │
+│ Trigger Execution                       │
+│ (manual/scheduled/on_added/on_completed)│
 └────────────────┬────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────┐
-│ Load Torrent(s)                          │
-│ • All torrents (manual/scheduled)        │
-│ • Single torrent (webhooks)              │
+│ Load Torrent(s)                         │
+│ • All torrents (manual/scheduled)       │
+│ • Single torrent (webhooks)             │
 └────────────────┬────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────┐
-│ Load Rules (config/rules.yml)            │
-│ Rules execute in file order              │
+│ Load Rules (config/rules.yml)           │
+│ Rules execute in file order             │
 └────────────────┬────────────────────────┘
                  │
     ┌────────────┴────────────┐
@@ -32,11 +32,11 @@
                  │
                  ▼
 ┌─────────────────────────────────────────┐
-│ Evaluate Conditions                      │
-│ 1. Check "all" group (AND)               │
-│ 2. Check "any" group (OR)                │
-│ 3. Check "none" group (NOT)              │
-│ All groups must pass                     │
+│ Evaluate Conditions                     │
+│ 1. Check "all" group (AND)              │
+│ 2. Check "any" group (OR)               │
+│ 3. Check "none" group (NOT)             │
+│ All groups must pass                    │
 └────────────────┬────────────────────────┘
                  │
         ┌────────┴────────┐
@@ -51,14 +51,14 @@
     └─────┬────┘
           │
           ▼
-    ┌──────────────┐
-    │ stop_on_match│
-    │   = true?    │
-    └──────┬───────┘
-      Yes  │  No
-      Skip │  Continue
-      this │  rules for
-      torrent  this torrent
+    ┌───────────────┐
+    │ stop_on_match │
+    │   = true?     │
+    └───────┬───────┘
+    Yes     │  No
+    Skip    │  Continue
+    this    │  rules for
+    torrent │ this torrent
 ```
 
 ### Condition Evaluation Logic
