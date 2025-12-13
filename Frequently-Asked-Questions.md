@@ -1,8 +1,8 @@
 ### General Questions
 
-**Q: What is qBittorrent Automation?**
+**Q: What is qbt-rules?**
 
-A: qBittorrent Automation is a Python-based rules engine that automates torrent management tasks through the qBittorrent Web API. It allows you to define YAML-based rules that automatically categorize, tag, pause, resume, delete, and manage torrents based on conditions you specify.
+A: qbt-rules is a Python-based rules engine that automates torrent management tasks through the qBittorrent Web API. It allows you to define YAML-based rules that automatically categorize, tag, pause, resume, delete, and manage torrents based on conditions you specify.
 
 **Q: Why not use qBittorrent's built-in RSS automation?**
 

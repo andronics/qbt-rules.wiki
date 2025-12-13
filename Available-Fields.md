@@ -1,6 +1,6 @@
 ### Field Categories Overview
 
-qBittorrent Automation provides access to 8 different API endpoint categories through dot notation.
+qbt-rules provides access to 8 different API endpoint categories through dot notation.
 
 | Category | API Endpoint | API Calls | Cache Scope | Description |
 |----------|--------------|-----------|-------------|-------------|

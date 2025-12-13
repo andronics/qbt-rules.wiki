@@ -1,4 +1,4 @@
-We welcome contributions to qBittorrent Automation!
+We welcome contributions to qbt-rules!
 
 ### How to Contribute
 

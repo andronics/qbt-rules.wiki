@@ -1,4 +1,4 @@
-# qBittorrent Automation
+# qbt-rules
 
 A powerful Python-based rules engine for automating torrent management in qBittorrent using declarative YAML configuration.
 
