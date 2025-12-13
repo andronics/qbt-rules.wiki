@@ -82,10 +82,10 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
   operator: older_than
   value: "30 days"
 
-# By size
+# By size (v0.3.0+ syntax)
 - field: info.size
-  operator: ">"
-  value: 10737418240  # > 10GB
+  operator: larger_than
+  value: "10GB"
 
 # By completion
 - field: info.completion_on
