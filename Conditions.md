@@ -316,6 +316,13 @@ conditions:
 | `<` | Less than | number | `info.size < 1073741824` |
 | `>=` | Greater than or equal | number | `info.ratio >= 1.0` |
 | `<=` | Less than or equal | number | `info.progress <= 0.5` |
+| `larger_than` | Greater than (human-readable sizes) | string with units (KB, MB, GB, TB) | `info.size larger_than "10GB"` |
+| `smaller_than` | Less than (human-readable sizes) | string with units (KB, MB, GB, TB) | `info.size smaller_than "100MB"` |
+
+**Size Operators (v0.3.0+):**
+- `larger_than` and `smaller_than` accept human-readable size strings
+- Supported units: `KB`, `MB`, `GB`, `TB` (case-insensitive)
+- Examples: `"50GB"`, `"100MB"`, `"1TB"`, `"500KB"`
 
 **String Operators**
 
@@ -394,4 +401,14 @@ For collection fields (`trackers.*`, `files.*`, `peers.*`, `webseeds.*`):
 - field: trackers.url
   operator: contains
   value: ".private"
+
+# Size comparison (human-readable, v0.3.0+)
+- field: info.size
+  operator: larger_than
+  value: "50GB"
+
+# Size comparison (human-readable, v0.3.0+)
+- field: info.size
+  operator: smaller_than
+  value: "100MB"
 ```

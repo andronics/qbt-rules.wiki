@@ -1,49 +1,64 @@
 Triggers determine **when** and **how** rules execute.
 
+### Unified CLI (v0.3.0+)
+
+**Since v0.3.0**, all trigger functionality is unified into a single `qbt-rules` command. The trigger type is specified via the `--trigger` flag instead of separate scripts.
+
+**Key Changes:**
+- ✅ Single command: `qbt-rules` (replaces `manual.py`, `scheduled.py`, etc.)
+- ✅ Trigger selection: `--trigger manual|scheduled|on_added|on_completed|custom`
+- ✅ Default trigger: `manual` (when `--trigger` is omitted)
+- ✅ Custom triggers: Define your own trigger names (e.g., `--trigger hourly`)
+- ✅ Trigger-agnostic mode: `--trigger none` to run all rules regardless of trigger filters
+
 ### Overview
 
 | Trigger | Use Case | Execution Method | Torrent Scope | Best For |
 |---------|----------|------------------|---------------|----------|
-| **manual** | Testing, one-off operations | CLI command | All torrents | Development, troubleshooting |
-| **scheduled** | Periodic maintenance | Cron job | All torrents | Cleanup, ratio enforcement |
-| **on_added** | React to new torrents | qBittorrent webhook | Single torrent | Content filtering, auto-categorization |
-| **on_completed** | React to finished downloads | qBittorrent webhook | Single torrent | Post-download actions, seeding rules |
+| **manual** | Testing, one-off operations | `qbt-rules` (default) | All torrents | Development, troubleshooting |
+| **scheduled** | Periodic maintenance | `qbt-rules --trigger scheduled` | All torrents | Cleanup, ratio enforcement |
+| **on_added** | React to new torrents | `qbt-rules --trigger on_added --hash HASH` | Single torrent | Content filtering, auto-categorization |
+| **on_completed** | React to finished downloads | `qbt-rules --trigger on_completed --hash HASH` | Single torrent | Post-download actions, seeding rules |
+| **custom** | User-defined triggers | `qbt-rules --trigger <name>` | All or single | Custom workflows |
 
 ### Manual Trigger
 
 **Description:** Direct execution from command line. Ideal for testing rules, debugging issues, and performing one-off operations.
 
-**Script:** `triggers/manual.py`
+**Command:** `qbt-rules` (trigger defaults to `manual`)
 
 **Usage:**
 
 ```bash
-# Run all rules against all torrents
-python3 triggers/manual.py
+# Run all rules against all torrents (manual trigger is default)
+qbt-rules
+
+# Explicitly specify manual trigger
+qbt-rules --trigger manual
 
 # Dry-run mode (show what would happen, make no changes)
-python3 triggers/manual.py --dry-run
+qbt-rules --dry-run
 
 # Custom config directory
-python3 triggers/manual.py --config-dir /path/to/config
+qbt-rules --config-dir /path/to/config
 
 # Override log level
-python3 triggers/manual.py --log-level DEBUG
+qbt-rules --log-level DEBUG
 
 # Enable trace mode (detailed logging with module/function/line)
-python3 triggers/manual.py --trace
+qbt-rules --trace
 
 # Validate rules syntax without execution
-python3 triggers/manual.py --validate
+qbt-rules --validate
 
 # List all enabled rules
-python3 triggers/manual.py --list-rules
+qbt-rules --list-rules
 
 # Show version
-python3 triggers/manual.py --version
+qbt-rules --version
 
 # Combine flags
-python3 triggers/manual.py --dry-run --log-level DEBUG --trace
+qbt-rules --dry-run --log-level DEBUG --trace
 ```
 
 **When to Use:**
@@ -81,7 +96,7 @@ python3 triggers/manual.py --dry-run --log-level DEBUG --trace
 
 **Description:** Automated execution via cron for periodic maintenance tasks.
 
-**Script:** `triggers/scheduled.py`
+**Command:** `qbt-rules --trigger scheduled`
 
 **Setup:**
 
@@ -90,16 +105,16 @@ python3 triggers/manual.py --dry-run --log-level DEBUG --trace
 crontab -e
 
 # Run every 15 minutes
-*/15 * * * * cd /app && python3 /app/triggers/scheduled.py >> /var/log/qbt-automation.log 2>&1
+*/15 * * * * qbt-rules --trigger scheduled >> /var/log/qbt-rules.log 2>&1
 
 # Run every hour
-0 * * * * cd /app && python3 /app/triggers/scheduled.py
+0 * * * * qbt-rules --trigger scheduled
 
 # Run daily at 3 AM
-0 3 * * * cd /app && python3 /app/triggers/scheduled.py
+0 3 * * * qbt-rules --trigger scheduled
 
 # Run every 6 hours
-0 */6 * * * cd /app && python3 /app/triggers/scheduled.py
+0 */6 * * * qbt-rules --trigger scheduled
 ```
 
 **Docker Setup:**
@@ -108,8 +123,8 @@ Add to `docker-compose.yml`:
 
 ```yaml
 services:
-  qbittorrent-automation:
-    image: qbittorrent-automation:latest
+  qbt-rules-scheduler:
+    image: python:3.11-slim
     volumes:
       - ./config:/config
     environment:
@@ -117,17 +132,18 @@ services:
       - QBITTORRENT_USER=admin
       - QBITTORRENT_PASS=password
     command: |
-      sh -c 'while true; do
-        python3 /app/triggers/scheduled.py
-        sleep 900
-      done'
+      sh -c 'pip install qbt-rules && \
+        while true; do
+          qbt-rules --trigger scheduled
+          sleep 900
+        done'
 ```
 
 Or use system cron with Docker exec:
 
 ```bash
-# Run inside container every 15 minutes
-*/15 * * * * docker exec qbittorrent-automation python3 /app/triggers/scheduled.py
+# Install qbt-rules in container first, then run via cron
+*/15 * * * * docker exec qbt-rules-scheduler qbt-rules --trigger scheduled
 ```
 
 **Best Practices:**
@@ -168,7 +184,7 @@ rules:
 
 **Description:** Triggered immediately when qBittorrent adds a new torrent. Executes for a **single torrent** identified by hash.
 
-**Script:** `triggers/on_added.py`
+**Command:** `qbt-rules --trigger on_added --hash HASH`
 
 **qBittorrent Configuration:**
 
@@ -179,17 +195,17 @@ rules:
 
 **Bare Metal:**
 ```
-python3 /path/to/qbittorrent-automation/triggers/on_added.py "%I"
+qbt-rules --trigger on_added --hash "%I"
 ```
 
 **Docker:**
 ```
-docker exec qbittorrent-automation python3 /app/triggers/on_added.py "%I"
+docker exec qbt-rules-container qbt-rules --trigger on_added --hash "%I"
 ```
 
-Or if automation runs inside qBittorrent container:
+Or if qbt-rules runs inside qBittorrent container:
 ```
-python3 /config/scripts/triggers/on_added.py "%I"
+qbt-rules --trigger on_added --hash "%I"
 ```
 
 **Important:** `%I` is qBittorrent's placeholder for torrent info hash (required)
@@ -258,15 +274,15 @@ conditions:
 
 **Troubleshooting:**
 - **Not triggering?** Check qBittorrent logs for errors
-- **Wrong path?** Ensure script path is absolute and accessible
-- **Permission denied?** Make script executable: `chmod +x triggers/on_added.py`
-- **Test manually:** `python3 triggers/on_added.py <torrent_hash>`
+- **Wrong path?** Ensure `qbt-rules` is in PATH or use absolute path
+- **Permission denied?** Ensure qBittorrent process can execute qbt-rules
+- **Test manually:** `qbt-rules --trigger on_added --hash <torrent_hash>`
 
 ### On Completed Trigger (Webhook)
 
 **Description:** Triggered when a torrent finishes downloading. Executes for a **single torrent** identified by hash.
 
-**Script:** `triggers/on_completed.py`
+**Command:** `qbt-rules --trigger on_completed --hash HASH`
 
 **qBittorrent Configuration:**
 
@@ -277,17 +293,17 @@ conditions:
 
 **Bare Metal:**
 ```
-python3 /path/to/qbittorrent-automation/triggers/on_completed.py "%I"
+qbt-rules --trigger on_completed --hash "%I"
 ```
 
 **Docker:**
 ```
-docker exec qbittorrent-automation python3 /app/triggers/on_completed.py "%I"
+docker exec qbt-rules-container qbt-rules --trigger on_completed --hash "%I"
 ```
 
-Or if automation runs inside qBittorrent container:
+Or if qbt-rules runs inside qBittorrent container:
 ```
-python3 /config/scripts/triggers/on_completed.py "%I"
+qbt-rules --trigger on_completed --hash "%I"
 ```
 
 **Important:** `%I` is qBittorrent's placeholder for torrent info hash (required)
@@ -367,7 +383,121 @@ conditions:
 **Troubleshooting:**
 - **Not triggering?** Check qBittorrent logs
 - **Fires multiple times?** qBittorrent may trigger on re-check or resume
-- **Test manually:** `python3 triggers/on_completed.py <torrent_hash>`
+- **Test manually:** `qbt-rules --trigger on_completed --hash <torrent_hash>`
+
+### Custom Triggers
+
+**New in v0.3.0:** Define your own custom trigger names for specialized workflows.
+
+**Usage:**
+
+```bash
+# Use any trigger name you want
+qbt-rules --trigger hourly
+qbt-rules --trigger daily-cleanup
+qbt-rules --trigger weekend
+qbt-rules --trigger low-bandwidth
+```
+
+**In Rules:**
+
+```yaml
+rules:
+  - name: "Weekend high-bandwidth downloads"
+    enabled: true
+    conditions:
+      trigger: weekend  # Only runs when: qbt-rules --trigger weekend
+      all:
+        - field: info.size
+          operator: larger_than
+          value: "50GB"
+    actions:
+      - type: force_start
+
+  - name: "Hourly cleanup"
+    enabled: true
+    conditions:
+      trigger: [hourly, manual]  # Runs on custom hourly OR manual
+      all:
+        - field: info.ratio
+          operator: ">="
+          value: 2.0
+    actions:
+      - type: delete_torrent
+        params:
+          keep_files: true
+```
+
+**Common Use Cases:**
+- **Time-based rules:** `hourly`, `daily`, `weekly`
+- **Bandwidth-based:** `low-bandwidth`, `high-bandwidth`
+- **Maintenance windows:** `maintenance`, `cleanup`
+- **Testing:** `test`, `staging`, `production`
+
+**Cron Examples:**
+
+```bash
+# Run hourly cleanup every hour
+0 * * * * qbt-rules --trigger hourly
+
+# Run weekend rules on Saturday/Sunday
+0 0 * * 6,0 qbt-rules --trigger weekend
+
+# Run low-bandwidth rules during work hours
+0 9-17 * * 1-5 qbt-rules --trigger low-bandwidth
+```
+
+### Trigger-Agnostic Mode
+
+**New in v0.3.0:** Run **all rules** regardless of trigger filters using `--trigger none`.
+
+**Usage:**
+
+```bash
+# Run ALL rules, ignoring trigger filters
+qbt-rules --trigger none
+
+# Also works with dry-run
+qbt-rules --trigger none --dry-run
+```
+
+**When to Use:**
+- **Emergency operations:** Need to apply all rules immediately
+- **Migration:** Moving from old trigger system to new
+- **Testing:** Verify all rules work together
+- **Recovery:** Re-apply all rules after configuration changes
+
+**Example:**
+
+Given these rules:
+
+```yaml
+rules:
+  - name: "Scheduled cleanup"
+    conditions:
+      trigger: scheduled  # Normally only runs on scheduled
+      # ...
+
+  - name: "On-added filter"
+    conditions:
+      trigger: on_added  # Normally only runs on_added
+      # ...
+
+  - name: "Universal rule"
+    conditions:
+      # No trigger filter - always runs
+      # ...
+```
+
+**Behavior:**
+
+```bash
+# Normal: Only runs "Universal rule"
+qbt-rules --trigger manual
+
+# Trigger-agnostic: Runs ALL 3 rules
+qbt-rules --trigger none
+```
 
 ### Trigger Filtering in Rules
 
@@ -402,10 +532,12 @@ conditions:
 ```
 
 **Available Trigger Values:**
-- `manual` - Manual CLI execution
+- `manual` - Manual CLI execution (default)
 - `scheduled` - Cron/scheduled execution
 - `on_added` - Torrent added webhook
 - `on_completed` - Torrent completed webhook
+- `<custom>` - Any custom trigger name you define
+- `none` - Trigger-agnostic mode (runs all rules)
 
 **Use Cases:**
 

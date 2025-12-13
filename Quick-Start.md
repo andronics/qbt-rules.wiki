@@ -1,13 +1,34 @@
 
 ### Installation
 
+**Option 1: Install from PyPI (recommended)**
+
+```bash
+# Install the package
+pip install qbt-rules
+
+# Create config directory (if not exists)
+mkdir -p ~/.config/qbt-rules
+
+# Download example configurations
+curl -o ~/.config/qbt-rules/config.yml \
+  https://raw.githubusercontent.com/andronics/qbt-rules/main/config/config.example.yml
+curl -o ~/.config/qbt-rules/rules.yml \
+  https://raw.githubusercontent.com/andronics/qbt-rules/main/config/rules.example.yml
+
+# Edit config with your qBittorrent credentials
+nano ~/.config/qbt-rules/config.yml
+```
+
+**Option 2: Install from source**
+
 ```bash
 # Clone the repository
-git clone https://github.com/andronics/qbittorrent-automation.git
-cd qbittorrent-automation
+git clone https://github.com/andronics/qbt-rules.git
+cd qbt-rules
 
-# Install Python dependencies
-pip install requests pyyaml
+# Install in editable mode
+pip install -e .
 
 # Copy example configurations
 cp config/config.example.yml config/config.yml
@@ -75,7 +96,7 @@ rules:
 **Dry-run mode** (see what would happen without making changes):
 
 ```bash
-python3 triggers/manual.py --dry-run
+qbt-rules --dry-run
 ```
 
 **Expected output:**
@@ -90,20 +111,23 @@ python3 triggers/manual.py --dry-run
 **Run for real** (remove `--dry-run`):
 
 ```bash
-python3 triggers/manual.py
+qbt-rules
 ```
 
 **Other useful commands:**
 
 ```bash
 # Validate rules syntax
-python3 triggers/manual.py --validate
+qbt-rules --validate
 
 # List all enabled rules
-python3 triggers/manual.py --list-rules
+qbt-rules --list-rules
 
-# Debug with verbose logging
-python3 triggers/manual.py --dry-run --log-level DEBUG
+# Debug with trace logging
+qbt-rules --dry-run --trace
+
+# Override log level
+qbt-rules --dry-run --log-level DEBUG
 ```
 
 Congratulations! You've created your first automation rule. Continue reading for comprehensive documentation.

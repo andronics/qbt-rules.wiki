@@ -29,17 +29,21 @@ A: Yes! The system has several safety features:
 
 **Q: Can I run this on Windows?**
 
-A: Yes! The system is Python-based and works on Windows, Linux, and macOS. You'll need Python 3.8+ and the required dependencies (`requests`, `pyyaml`).
+A: Yes! The system is Python-based and works on Windows, Linux, and macOS. You'll need Python 3.8+ and can install via:
+
+```bash
+pip install qbt-rules
+```
 
 ### Configuration Questions
 
 **Q: Where should I put my config files?**
 
 A: By default, the system looks for:
-- `config/config.yml` - Connection and global settings
-- `config/rules.yml` - Your automation rules
+- `~/.config/qbt-rules/config.yml` - Connection and global settings
+- `~/.config/qbt-rules/rules.yml` - Your automation rules
 
-You can override these with `--config` and `--rules` flags.
+You can override the config directory with `--config-dir /path/to/config`.
 
 **Q: How do I use environment variables in config files?**
 
@@ -76,7 +80,7 @@ A: The system will raise a `ConnectionError` and exit. For scheduled triggers, e
 A: Use the `--trace` flag:
 
 ```bash
-python triggers/manual.py --trace
+qbt-rules --trace
 ```
 
 This logs all API calls, field accesses, and condition evaluations.
@@ -180,43 +184,45 @@ A: The current state string, one of:
 
 **Q: How often do scheduled triggers run?**
 
-A: Scheduled triggers use cron expressions. You control the schedule:
+A: You control the schedule using cron or systemd timers:
 
-```yaml
+```bash
 # Every hour
-schedule: "0 * * * *"
+0 * * * * qbt-rules --trigger scheduled
 
 # Every day at 3 AM
-schedule: "0 3 * * *"
+0 3 * * * qbt-rules --trigger scheduled
 
 # Every Monday at 9 AM
-schedule: "0 9 * * 1"
+0 9 * * 1 qbt-rules --trigger scheduled
 ```
-
-Then run `triggers/scheduled.py` in your cron or systemd timer.
 
 **Q: Can I test scheduled rules without waiting?**
 
 A: Yes! Use manual trigger with dry-run:
 
 ```bash
-python triggers/manual.py --dry-run
+qbt-rules --dry-run
 ```
 
 This evaluates all enabled rules immediately.
 
 **Q: How do webhooks work?**
 
-A: Set up qBittorrent to call your webhook server when torrents are added or completed:
+A: Configure qBittorrent to execute qbt-rules when torrents are added or completed:
 
-1. Run the webhook listener:
+1. Open qBittorrent → Tools → Options → Downloads
+2. Set "Run external program on torrent added":
 ```bash
-python triggers/on_added.py --port 8081
+qbt-rules --trigger on_added --hash "%I"
 ```
 
-2. Configure qBittorrent to POST to `http://your-server:8081/webhook` when torrents are added
+3. Set "Run external program on torrent completion":
+```bash
+qbt-rules --trigger on_completed --hash "%I"
+```
 
-3. Rules with `trigger: on_added` will be evaluated for the specific torrent
+4. Rules with `trigger: on_added` or `trigger: on_completed` will be evaluated for the specific torrent
 
 **Q: Can I filter which torrents a trigger processes?**
 
@@ -234,13 +240,14 @@ conditions:
       value: 1.0
 ```
 
-**Q: What's the difference between `manual.py` and `scheduled.py`?**
+**Q: What's the difference between `manual` and `scheduled` triggers?**
 
-A:
-- **manual.py** - Run on-demand, processes all torrents matching rules (useful for testing or one-time bulk operations)
-- **scheduled.py** - Same as manual but designed to be run by cron/systemd timer at regular intervals
+A: Both process all torrents, but differ in how rules filter them:
 
-Both use `trigger: manual` or `trigger: scheduled` in rules.
+- **manual** (default) - Run on-demand via `qbt-rules` (useful for testing or one-time bulk operations)
+- **scheduled** - Run via `qbt-rules --trigger scheduled` from cron/systemd timer (designed for automated maintenance)
+
+Rules can specify which trigger types they respond to using `trigger: manual` or `trigger: scheduled` in conditions.
 
 ### Action Questions
 
@@ -407,7 +414,7 @@ Also verify qBittorrent Web UI authentication is enabled.
 A: Enable `--trace` mode to see condition evaluation:
 
 ```bash
-python triggers/manual.py --trace
+qbt-rules --trace
 ```
 
 Look for lines like:
@@ -426,25 +433,27 @@ A: Not all fields exist for all torrents. The system handles missing fields grac
 
 Check that you're using correct field names from the Available Fields table.
 
-**Q: `schedule` trigger isn't running**
+**Q: `scheduled` trigger isn't running**
 
 A: Scheduled triggers don't run automatically - you need to set up cron or systemd timer:
 
 **Cron example:**
 ```bash
-0 * * * * cd /path/to/qbittorrent-automation && python triggers/scheduled.py
+0 * * * * qbt-rules --trigger scheduled >> /var/log/qbt-rules.log 2>&1
 ```
 
-**Q: Webhook server won't start**
+**Q: Webhooks aren't triggering**
 
-A: Check port availability:
+A: Verify qBittorrent webhook configuration:
 
+1. Check qBittorrent logs for errors
+2. Ensure `qbt-rules` is in PATH or use absolute path:
 ```bash
-# Linux: Check if port 8081 is in use
-sudo netstat -tulpn | grep 8081
-
-# Free the port or use a different one
-python triggers/on_added.py --port 8082
+/usr/local/bin/qbt-rules --trigger on_added --hash "%I"
+```
+3. Test manually:
+```bash
+qbt-rules --trigger on_added --hash <actual_torrent_hash>
 ```
 
 **Q: Changes aren't applying to torrents**
@@ -465,41 +474,37 @@ A: Yes! Example `Dockerfile`:
 ```dockerfile
 FROM python:3.11-slim
 
-WORKDIR /app
+# Install qbt-rules
+RUN pip install qbt-rules
 
-# Install dependencies
-RUN pip install requests pyyaml
-
-# Copy application
-COPY lib/ /app/lib/
-COPY triggers/ /app/triggers/
-COPY config/ /app/config/
+# Copy config
+COPY config/ /root/.config/qbt-rules/
 
 # Run scheduled trigger every hour
-CMD ["sh", "-c", "while true; do python triggers/scheduled.py; sleep 3600; done"]
+CMD ["sh", "-c", "while true; do qbt-rules --trigger scheduled; sleep 3600; done"]
 ```
 
 **Q: How do I deploy with systemd?**
 
 A: Create a service file and timer:
 
-**`/etc/systemd/system/qbittorrent-automation.service`:**
+**`/etc/systemd/system/qbt-rules.service`:**
 ```ini
 [Unit]
-Description=qBittorrent Automation
+Description=qBittorrent Rules Automation
 After=network.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/qbittorrent-automation
-ExecStart=/usr/bin/python3 triggers/scheduled.py
+ExecStart=/usr/local/bin/qbt-rules --trigger scheduled
 User=qbittorrent
+Environment="HOME=/home/qbittorrent"
 ```
 
-**`/etc/systemd/system/qbittorrent-automation.timer`:**
+**`/etc/systemd/system/qbt-rules.timer`:**
 ```ini
 [Unit]
-Description=Run qBittorrent Automation hourly
+Description=Run qBittorrent Rules hourly
 
 [Timer]
 OnCalendar=hourly
@@ -511,31 +516,43 @@ WantedBy=timers.target
 
 Enable and start:
 ```bash
-sudo systemctl enable qbittorrent-automation.timer
-sudo systemctl start qbittorrent-automation.timer
+sudo systemctl enable qbt-rules.timer
+sudo systemctl start qbt-rules.timer
 ```
 
 **Q: Can I run multiple instances?**
 
 A: Yes, but ensure they don't conflict:
 
-1. Use different rule files:
+1. Use different config directories:
 ```bash
-python triggers/manual.py --rules config/rules-cleanup.yml
-python triggers/manual.py --rules config/rules-categorization.yml
+qbt-rules --config-dir /config/cleanup
+qbt-rules --config-dir /config/categorization
 ```
 
 2. Or use different trigger types (manual, scheduled, webhooks) simultaneously
 
 **Q: How do I integrate with Sonarr/Radarr?**
 
-A: Use the `on_added` webhook trigger:
+A: Configure qBittorrent webhooks to auto-categorize/tag torrents added by Sonarr/Radarr:
 
-1. Run webhook server:
+1. In qBittorrent → Tools → Options → Downloads
+2. Set "Run external program on torrent added":
 ```bash
-python triggers/on_added.py --port 8081
+qbt-rules --trigger on_added --hash "%I"
 ```
 
-2. Configure Sonarr/Radarr to send webhook to your server after adding torrents to qBittorrent
-
-3. Create rules with `trigger: on_added` to auto-categorize/tag based on naming patterns
+3. Create rules with `trigger: on_added` that match naming patterns:
+```yaml
+- name: "Auto-categorize Sonarr downloads"
+  conditions:
+    trigger: on_added
+    all:
+      - field: info.category
+        operator: "=="
+        value: "tv-sonarr"
+  actions:
+    - type: add_tag
+      params:
+        tags: ["sonarr", "tv"]
+```

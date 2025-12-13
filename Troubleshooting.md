@@ -41,7 +41,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
 
 1. **Enable trace mode:**
    ```bash
-   python triggers/manual.py --trace
+   qbt-rules --trace
    ```
 
 2. **Check condition evaluation:**
@@ -76,7 +76,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
 1. **Dry-run mode enabled:**
    ```bash
    # Remove --dry-run to apply changes
-   python triggers/manual.py  # Not --dry-run
+   qbt-rules  # Not --dry-run
    ```
 
 2. **Idempotent action already applied:**
@@ -158,24 +158,32 @@ curl -X GET "http://localhost:8080/api/v2/torrents/properties?hash=TORRENT_HASH"
 
 ```bash
 # Validate YAML syntax
-python -c "import yaml; yaml.safe_load(open('config/config.yml'))"
-python -c "import yaml; yaml.safe_load(open('config/rules.yml'))"
+python -c "import yaml; yaml.safe_load(open('~/.config/qbt-rules/config.yml'.replace('~', __import__('os').path.expanduser('~'))))"
+
+# Or use the built-in validator
+qbt-rules --validate
 ```
 
-#### Test module imports
+#### Test qbt-rules installation
 
 ```bash
-# Verify all modules load correctly
-python -c "from lib.api import QBittorrentAPI; print('✓ API')"
-python -c "from lib.config import load_config; print('✓ Config')"
-python -c "from lib.engine import RulesEngine; print('✓ Engine')"
+# Verify qbt-rules is installed
+qbt-rules --version
+
+# Verify package imports
+python -c "from qbt_rules.api import QBittorrentAPI; print('✓ API')"
+python -c "from qbt_rules.config import Config; print('✓ Config')"
+python -c "from qbt_rules.engine import RulesEngine; print('✓ Engine')"
 ```
 
 #### Run with maximum verbosity
 
 ```bash
 # Enable all logging
-python triggers/manual.py --trace --dry-run
+qbt-rules --trace --dry-run
+
+# Or with DEBUG log level
+qbt-rules --trace --log-level DEBUG --dry-run
 ```
 
 #### Check Python environment
@@ -184,8 +192,11 @@ python triggers/manual.py --trace --dry-run
 # Verify Python version (3.8+ required)
 python --version
 
-# Check dependencies
-pip list | grep -E '(requests|pyyaml)'
+# Check installation
+pip show qbt-rules
+
+# Or check dependencies directly
+pip list | grep -E '(qbt-rules|requests|pyyaml)'
 ```
 
 ### Log Analysis
@@ -274,7 +285,7 @@ pip list | grep -E '(requests|pyyaml)'
 4. **Run less frequently:**
    ```bash
    # Cron: Every 6 hours instead of hourly
-   0 */6 * * * python triggers/scheduled.py
+   0 */6 * * * qbt-rules --trigger scheduled
    ```
 
 #### High memory usage

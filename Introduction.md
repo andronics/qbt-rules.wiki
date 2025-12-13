@@ -50,5 +50,5 @@ qBittorrent Automation is a Python-based rules engine that automates torrent man
 
 - **Python:** 3.8 or higher
 - **qBittorrent:** 5.0 or higher with Web UI enabled
-- **Dependencies:** PyYAML, requests
+- **Installation:** `pip install qbt-rules`
 - **System:** Linux, macOS, Windows (or Docker)

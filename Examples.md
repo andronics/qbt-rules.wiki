@@ -1,5 +1,10 @@
 This section provides real-world rule examples organised by common use cases.
 
+**What's New in v0.3.0:**
+- 🆕 **Human-readable sizes**: Use `larger_than` and `smaller_than` with values like `"50GB"`, `"100MB"`, `"1TB"`
+- 🆕 **Custom triggers**: Define your own trigger names (e.g., `trigger: hourly`, `trigger: weekend`)
+- 🆕 **Trigger-agnostic mode**: Run all rules with `qbt-rules --trigger none`
+
 ### Content Organisation
 
 #### Auto-Categorise Movies
@@ -109,17 +114,17 @@ This section provides real-world rule examples organised by common use cases.
         delete_files: true
 ```
 
-#### Filter by Size
+#### Filter by Size (v0.3.0+ Human-Readable Syntax)
 
 ```yaml
-- name: "Remove torrents too small"
+- name: "Remove torrents too small (human-readable)"
   enabled: true
   conditions:
     trigger: on_added
     all:
       - field: info.size
-        operator: "<"
-        value: 104857600  # < 100MB
+        operator: smaller_than
+        value: "100MB"  # Human-readable size
       - field: info.category
         operator: "=="
         value: "Movies"
@@ -127,6 +132,33 @@ This section provides real-world rule examples organised by common use cases.
     - type: delete_torrent
       params:
         delete_files: true
+
+- name: "Tag large downloads"
+  enabled: true
+  conditions:
+    trigger: on_added
+    all:
+      - field: info.size
+        operator: larger_than
+        value: "50GB"  # Supports KB, MB, GB, TB
+  actions:
+    - type: add_tag
+      params:
+        tag: "large-download"
+
+- name: "Pause huge torrents during work hours"
+  enabled: true
+  conditions:
+    trigger: manual
+    all:
+      - field: info.size
+        operator: larger_than
+        value: "100GB"
+      - field: info.state
+        operator: "=="
+        value: "downloading"
+  actions:
+    - type: stop
 ```
 
 ### 9.3 Tracker Management
@@ -370,23 +402,23 @@ This section provides real-world rule examples organised by common use cases.
 #### Complex Download Management
 
 ```yaml
-- name: "Manage large, slow downloads"
+- name: "Manage large, slow downloads (v0.3.0 syntax)"
   enabled: true
   conditions:
     trigger: scheduled
     all:
       - field: info.size
-        operator: ">"
-        value: 10737418240  # > 10GB
+        operator: larger_than
+        value: "10GB"  # Human-readable size (v0.3.0+)
       - field: info.state
         operator: "=="
         value: "downloading"
       - field: info.dlspeed
         operator: "<"
-        value: 102400  # < 100 KB/s
+        value: 102400  # < 100 KB/s (bytes)
       - field: info.added_on
         operator: newer_than
-        value: 86400  # < 1 day old
+        value: 86400  # < 1 day old (seconds)
     none:
       - field: info.category
         operator: "=="
@@ -394,7 +426,7 @@ This section provides real-world rule examples organised by common use cases.
   actions:
     - type: set_download_limit
       params:
-        limit: 1048576  # 1 MB/s max
+        limit: 1048576  # 1 MB/s max (bytes/sec)
     - type: add_tag
       params:
         tag: "throttled"
@@ -454,15 +486,24 @@ This section provides real-world rule examples organised by common use cases.
         limit: -1  # Unlimited
 ```
 
-### 9.8 Scheduled Maintenance Example
+### Scheduled Maintenance Examples
+
+**Note:** Scheduling is controlled by cron, not by rules. Use `qbt-rules --trigger scheduled` in your crontab.
+
+```bash
+# Daily cleanup at 3 AM
+0 3 * * * qbt-rules --trigger scheduled
+
+# Weekly recheck on Sundays at 4 AM
+0 4 * * 0 qbt-rules --trigger scheduled
+```
 
 ```yaml
-# Daily cleanup at 3 AM
+# Daily cleanup rule
 - name: "Daily cleanup: remove completed torrents"
   enabled: true
   conditions:
     trigger: scheduled
-    schedule: "0 3 * * *"
     all:
       - field: info.state
         operator: in
@@ -478,12 +519,11 @@ This section provides real-world rule examples organised by common use cases.
       params:
         delete_files: false
 
-# Weekly recheck of all torrents
+# Weekly integrity check
 - name: "Weekly integrity check"
   enabled: true
   conditions:
     trigger: scheduled
-    schedule: "0 4 * * 0"  # Sundays at 4 AM
     all:
       - field: info.state
         operator: in

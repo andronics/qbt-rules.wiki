@@ -95,21 +95,18 @@ Protect config files containing credentials:
 
 ```bash
 # Restrict access to config files
-chmod 600 config/config.yml
-chown qbittorrent:qbittorrent config/config.yml
+chmod 600 ~/.config/qbt-rules/config.yml
+chown $USER:$USER ~/.config/qbt-rules/config.yml
 ```
 
 #### Network Security
 
-If running webhook listeners:
+For qBittorrent webhook integration:
 
-1. **Use authentication** (implement token validation)
-2. **Bind to localhost** if qBittorrent is local:
-   ```bash
-   python triggers/on_added.py --host 127.0.0.1 --port 8081
-   ```
-3. **Use reverse proxy** with HTTPS for remote access
-4. **Implement rate limiting** to prevent abuse
+1. **Restrict command execution**: Ensure qBittorrent process can only execute `qbt-rules`
+2. **Validate config access**: Ensure qBittorrent can only access its own config directory
+3. **Use environment variables**: Pass credentials via environment, not config files
+4. **Monitor logs**: Check qBittorrent logs for unauthorized webhook executions
 
 ### Integration Patterns
 
@@ -117,14 +114,14 @@ If running webhook listeners:
 
 **Scenario:** Auto-categorize torrents added by Sonarr/Radarr
 
-1. **Run webhook listener:**
+1. **Configure qBittorrent webhook:**
+   - Open qBittorrent → Tools → Options → Downloads
+   - Set "Run external program on torrent added":
    ```bash
-   python triggers/on_added.py --port 8081
+   qbt-rules --trigger on_added --hash "%I"
    ```
 
-2. **Configure qBittorrent webhook** (if supported by your setup)
-
-3. **Create categorization rules:**
+2. **Create categorization rules:**
    ```yaml
    - name: "Categorize Sonarr downloads"
      conditions:
@@ -186,7 +183,7 @@ actions:
 
 #### Adding Custom Operators
 
-Edit `lib/engine.py` to add new comparison operators:
+Edit `src/qbt_rules/engine.py` to add new comparison operators:
 
 ```python
 def evaluate_condition(torrent, condition):
@@ -205,9 +202,14 @@ Then use in rules:
   value: "Ubuntu"
 ```
 
+**Note:** If you extend the codebase, install in editable mode:
+```bash
+pip install -e .
+```
+
 #### Adding Custom Actions
 
-Edit `lib/actions.py`:
+Edit `src/qbt_rules/actions.py`:
 
 ```python
 def set_priority(api, torrent_hash, params):
@@ -234,65 +236,82 @@ actions:
       priority: "high"
 ```
 
-#### Adding Custom Triggers
+#### Using Custom Triggers (v0.3.0+)
 
-Create new trigger file `triggers/on_error.py`:
+**New in v0.3.0:** Define custom trigger names without code changes!
 
-```python
-#!/usr/bin/env python3
-from lib.config import load_config
-from lib.api import QBittorrentAPI
-from lib.engine import RulesEngine
+Simply use `--trigger` with any name you want:
 
-def main():
-    config = load_config()
-    api = QBittorrentAPI(config["qbittorrent"])
-    api.login()
-
-    # Fetch only errored torrents
-    torrents = api.get("/api/v2/torrents/info",
-                       params={"filter": "errored"})
-
-    # Load and execute rules with trigger: on_error
-    engine = RulesEngine(config["rules"], trigger_type="on_error")
-    engine.execute(api, torrents)
-
-if __name__ == "__main__":
-    main()
+```bash
+# Define custom triggers
+qbt-rules --trigger hourly
+qbt-rules --trigger weekend
+qbt-rules --trigger low-bandwidth
+qbt-rules --trigger maintenance
 ```
 
-Use in rules:
+Then filter rules by your custom trigger:
+
 ```yaml
-- name: "Handle errored torrents"
+- name: "Weekend high-bandwidth downloads"
   conditions:
-    trigger: on_error
+    trigger: weekend
     all:
-      - field: info.state
-        operator: "=="
-        value: "error"
+      - field: info.size
+        operator: larger_than
+        value: "50GB"
   actions:
-    - type: recheck
+    - type: force_start
+
+- name: "Hourly cleanup"
+  conditions:
+    trigger: [hourly, manual]  # Runs on multiple triggers
+    all:
+      - field: info.ratio
+        operator: ">="
+        value: 2.0
+  actions:
+    - type: delete_torrent
+      params:
+        keep_files: true
+```
+
+**Cron examples:**
+
+```bash
+# Run hourly cleanup every hour
+0 * * * * qbt-rules --trigger hourly
+
+# Run weekend rules on Saturday/Sunday
+0 0 * * 6,0 qbt-rules --trigger weekend
+
+# Run maintenance at 3 AM
+0 3 * * * qbt-rules --trigger maintenance
 ```
 
 ### Scaling Strategies
 
 #### Horizontal Scaling
 
-Run multiple instances with different rule subsets:
+Run multiple instances with different config directories:
 
 **Instance 1 - Categorization (runs frequently):**
 ```bash
-python triggers/scheduled.py --rules config/rules-categorization.yml
+# Cron: Every 15 minutes
+*/15 * * * * qbt-rules --trigger scheduled --config-dir /config/categorization
 ```
 
 **Instance 2 - Cleanup (runs daily):**
 ```bash
-python triggers/scheduled.py --rules config/rules-cleanup.yml
+# Cron: Daily at 3 AM
+0 3 * * * qbt-rules --trigger scheduled --config-dir /config/cleanup
 ```
 
-**Instance 3 - Webhooks (always running):**
+**Instance 3 - Webhooks (qBittorrent configuration):**
 ```bash
-python triggers/on_added.py --port 8081
+# In qBittorrent → Tools → Options → Downloads
+qbt-rules --trigger on_added --hash "%I"
+qbt-rules --trigger on_completed --hash "%I"
 ```
 
 #### Batch Processing

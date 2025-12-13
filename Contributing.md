@@ -7,20 +7,24 @@ We welcome contributions to qBittorrent Automation!
    ```bash
    git checkout -b feature/my-new-feature
    ```
-3. **Make your changes** with clear commit messages:
+3. **Install in editable mode:**
+   ```bash
+   pip install -e .
+   ```
+4. **Make your changes** with clear commit messages:
    ```bash
    git commit -m "feat: Add custom operator for field comparison"
    ```
-4. **Test your changes:**
+5. **Test your changes:**
    ```bash
-   python -m py_compile lib/*.py triggers/*.py
-   python triggers/manual.py --dry-run
+   pytest
+   qbt-rules --dry-run --validate
    ```
-5. **Push to your fork:**
+6. **Push to your fork:**
    ```bash
    git push origin feature/my-new-feature
    ```
-6. **Create a Pull Request** with description of changes
+7. **Create a Pull Request** with description of changes
 
 ### Code Style
 
@@ -34,18 +38,21 @@ We welcome contributions to qBittorrent Automation!
 Before submitting PR:
 
 ```bash
-# Validate Python syntax
-python -m py_compile lib/*.py triggers/*.py
+# Run test suite
+pytest
+
+# Test with coverage
+pytest --cov=qbt_rules --cov-report=term-missing
 
 # Test imports
-python -c "from lib.api import QBittorrentAPI"
-python -c "from lib.engine import RulesEngine"
+python -c "from qbt_rules.api import QBittorrentAPI"
+python -c "from qbt_rules.engine import RulesEngine"
 
 # Validate example configs
-python -c "import yaml; yaml.safe_load(open('config/rules.example.yml'))"
+qbt-rules --validate --config-dir config
 
 # Run with dry-run
-python triggers/manual.py --dry-run
+qbt-rules --dry-run --config-dir config
 ```
 
 ### Reporting Issues
