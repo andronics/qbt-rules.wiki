@@ -23,7 +23,11 @@ flowchart TD
     J -- no --> G
 ```
 
-**Shapes:** `([ ])` start · `[[ ]]` repeats over a set (rules, then torrents within each rule) · `{ }` decision · `[ ]` plain step.
+**Reading the diagram:**
+- Rounded oval — entry point (job received).
+- Double-bordered box — a loop; everything downstream repeats once per item in the set (rules first, then torrents within each matching rule).
+- Diamond — a branch; follow the edge matching the outcome.
+- Rectangle — a single step, no branching.
 
 **Reference Resolution:** If `rules.yml` has a `refs:` block, every rule's `conditions:`/`actions:` is expanded before evaluation — `$ref: conditions.name`/`$ref: actions.name` are replaced with the structure they point to, and `${vars.x}` placeholders are substituted with their values. This happens once per rule, per job, before that rule is checked against any torrent. See [Reusable References](Reusable-References) for the full mechanics.
 
