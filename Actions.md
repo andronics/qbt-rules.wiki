@@ -1,5 +1,7 @@
 Actions execute when rule conditions match. Multiple actions can be specified per rule and execute sequentially.
 
+If the same action sequence shows up in multiple rules, see [Reusable References](Reusable-References) — define it once under `refs.actions` and pull it in anywhere with `$ref: actions.name`.
+
 ### Overview
 
 **Available Actions:**
@@ -18,6 +20,10 @@ Actions execute when rule conditions match. Multiple actions can be specified pe
 | `set_tags` | Replace all tags | No | `tags` |
 | `set_upload_limit` | Set upload speed limit | No | `limit` |
 | `set_download_limit` | Set download speed limit | No | `limit` |
+| `increase_priority` | Move up one position in the download queue | No | None |
+| `decrease_priority` | Move down one position in the download queue | No | None |
+| `set_top_priority` | Move to the top of the download queue | No | None |
+| `set_bottom_priority` | Move to the bottom of the download queue | No | None |
 
 **Idempotent Actions:**
 - **Yes**: Skipped if already in desired state (logged as "skipped")
@@ -25,7 +31,7 @@ Actions execute when rule conditions match. Multiple actions can be specified pe
 
 ### stop
 
-**Description:** Stop/pause torrent (qBittorrent v5.0+ terminology)
+**Description:** Stop/pause torrent (qBittorrent v5.0+ calls this "stop"; older v4.x servers call the same operation "pause" — qbt-rules' `qbittorrent-api` dependency handles the naming difference for you, so `stop` works regardless of your qBittorrent version)
 
 **Parameters:** None
 
@@ -62,7 +68,7 @@ actions:
 
 ### start
 
-**Description:** Start/resume torrent (qBittorrent v5.0+ terminology)
+**Description:** Start/resume torrent (qBittorrent v5.0+ calls this "start"; older v4.x servers call it "resume" — handled transparently regardless of your qBittorrent version)
 
 **Parameters:** None
 
@@ -194,8 +200,8 @@ actions:
 
 ```yaml
 - name: "Reannounce private torrents periodically"
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: trackers.url
         operator: contains
@@ -393,10 +399,10 @@ actions:
 ```
 
 ```yaml
-# Tag completed large downloads (v0.3.0+ syntax)
+# Tag completed large downloads
 - name: "Tag large completed downloads"
+  context: on_completed
   conditions:
-    trigger: on_completed
     all:
       - field: info.size
         operator: larger_than
@@ -488,10 +494,13 @@ actions:
 **Example:**
 
 ```yaml
-# Reset tags for completed torrents
+# Reset tags for completed torrents (no conditions — matches every torrent
+# in this context). `conditions` is a required key, so use an explicit
+# empty object `{}` for an unconditional rule rather than leaving it blank —
+# a blank `conditions:` parses as null and logs an evaluation error per torrent.
 - name: "Reset tags on completion"
-  conditions:
-    trigger: on_completed
+  context: on_completed
+  conditions: {}
   actions:
     - type: set_tags
       params:
@@ -601,10 +610,10 @@ actions:
 **Example:**
 
 ```yaml
-# Limit large downloads (v0.3.0+ syntax)
+# Limit large downloads
 - name: "Throttle large downloads"
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: info.size
         operator: larger_than
@@ -613,4 +622,63 @@ actions:
     - type: set_download_limit
       params:
         limit: 2097152  # 2 MB/s
+```
+
+### increase_priority / decrease_priority / set_top_priority / set_bottom_priority
+
+**Description:** Move a torrent's position in qBittorrent's download queue by one step (`increase_priority`/`decrease_priority`) or straight to the front/back (`set_top_priority`/`set_bottom_priority`).
+
+**Parameters:** None
+
+**Idempotent:** No (always executes — these are relative queue moves, not a check against a target state)
+
+**Requires:** qBittorrent's queue management feature must be enabled (Options → Downloads → Torrent Queueing) for these calls to have any effect. If queueing is disabled, `info.priority` reports `-1` for every torrent and these actions are effectively no-ops.
+
+**Syntax:**
+
+```yaml
+actions:
+  - type: increase_priority
+
+actions:
+  - type: decrease_priority
+
+actions:
+  - type: set_top_priority
+
+actions:
+  - type: set_bottom_priority
+```
+
+**Use Cases:**
+- Bump newly-imported episodes of an actively-watched show to the front of the queue
+- Push large, low-priority archival torrents to the back so active downloads finish first
+- De-prioritize torrents that are close to a ratio/seeding-time cleanup threshold anyway
+
+**Example:**
+
+```yaml
+# Jump new episodes of a tracked show to the front of the queue
+- name: "Prioritize new episodes on import"
+  context: torrent-imported
+  conditions:
+    all:
+      - field: info.category
+        operator: "=="
+        value: "tv-sonarr"
+  actions:
+    - type: set_top_priority
+```
+
+```yaml
+# Deprioritize very large torrents so smaller ones finish first
+- name: "Deprioritize large torrents"
+  context: torrent-imported
+  conditions:
+    all:
+      - field: info.size
+        operator: larger_than
+        value: "50GB"
+  actions:
+    - type: set_bottom_priority
 ```

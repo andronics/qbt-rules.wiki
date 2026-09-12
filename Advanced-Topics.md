@@ -69,7 +69,7 @@ Rules execute top-to-bottom. Order matters for performance:
 
 #### Credential Management
 
-**Never** hardcode credentials in config files:
+**Never** hardcode credentials in config files. There is no bash-style `${VAR}` expansion inside `config.yml` — instead, every config key has a matching `QBT_RULES_*` environment variable that overrides it, and any of those variables has a `_FILE`-suffixed counterpart that reads the value from a file (ideal for Docker secrets):
 
 ```yaml
 # BAD
@@ -77,27 +77,33 @@ qbittorrent:
   username: admin
   password: MyPassword123
 
-# GOOD
-qbittorrent:
-  username: ${QB_USERNAME}
-  password: ${QB_PASSWORD}
+# GOOD: omit these keys entirely and set the env vars instead
+# qbittorrent.username / qbittorrent.password left unset in config.yml
 ```
 
-Set environment variables:
+Set environment variables directly:
 ```bash
-export QB_USERNAME="admin"
-export QB_PASSWORD="secure_password"
+export QBT_RULES_QBITTORRENT_USERNAME="admin"
+export QBT_RULES_QBITTORRENT_PASSWORD="secure_password"
 ```
+
+Or, for secrets mounted as files (e.g. Docker/Compose secrets):
+```bash
+export QBT_RULES_QBITTORRENT_PASSWORD_FILE="/run/secrets/qbt_password"
+```
+Resolution order is CLI args → `_FILE` env var → direct env var → config file value → default, so an env var always wins over whatever is in `config.yml`.
 
 #### File Permissions
 
 Protect config files containing credentials:
 
 ```bash
-# Restrict access to config files
-chmod 600 ~/.config/qbt-rules/config.yml
-chown $USER:$USER ~/.config/qbt-rules/config.yml
+# Restrict access to the host directory mounted into the container at /config
+chmod 600 ./config/config.yml
+chown $USER:$USER ./config/config.yml
 ```
+
+This matters less if you're using `_FILE`-suffixed secrets (see [In-Depth Configuration](In‐Depth-Configuration)) — Docker/Compose secrets are already permission-restricted by the container runtime, so there's no plaintext credential sitting in `config.yml` to protect in the first place.
 
 #### Network Security
 
@@ -116,16 +122,20 @@ For qBittorrent webhook integration:
 
 1. **Configure qBittorrent webhook:**
    - Open qBittorrent → Tools → Options → Downloads
-   - Set "Run external program on torrent added":
+   - Set "Run external program on torrent added" to hit the server's HTTP API directly (fastest, no CLI process spawn):
    ```bash
-   qbt-rules --trigger on_added --hash "%I"
+   curl -X POST "http://qbt-rules:5000/api/execute?context=on_added&hash=%I&key=YOUR_API_KEY"
+   ```
+   Or, if you'd rather use the CLI client from inside the server's container:
+   ```bash
+   docker exec qbt-rules qbt-rules --context on_added --hash "%I" --wait
    ```
 
 2. **Create categorization rules:**
    ```yaml
    - name: "Categorize Sonarr downloads"
+     context: on_added
      conditions:
-       trigger: on_added
        all:
          - field: info.category
            operator: "=="
@@ -133,7 +143,7 @@ For qBittorrent webhook integration:
      actions:
        - type: add_tag
          params:
-           tag: "sonarr"
+           tags: ["sonarr"]
    ```
 
 #### Integration with External Scripts
@@ -202,33 +212,21 @@ Then use in rules:
   value: "Ubuntu"
 ```
 
-**Note:** If you extend the codebase, install in editable mode:
-```bash
-pip install -e .
-```
+**Note:** qbt-rules is Docker-only distribution — there's no `pip install qbt-rules` path for end users anymore. To run modified code, build your own image from a local checkout (`docker build -t qbt-rules:custom .`) and point your compose file at it. `pip install -e .` is still the right way to iterate locally while developing (see [Contributing](Contributing)), just not how the modified code gets deployed.
 
 #### Adding Custom Actions
 
-Edit `src/qbt_rules/actions.py`:
+Action types are dispatched from `ActionExecutor` inside `src/qbt_rules/engine.py` — there's no separate `actions.py` file. Add a method and register it in the dispatch table:
 
 ```python
-def set_priority(api, torrent_hash, params):
-    """Set torrent priority"""
+# src/qbt_rules/engine.py, inside ActionExecutor
+def _action_set_priority(self, torrent, params):
     priority = params.get("priority", "normal")
-    # Implement priority logic
-    api.post(f"/api/v2/torrents/setPriority",
-             data={"hashes": torrent_hash, "priority": priority})
+    self.api.post("/api/v2/torrents/setPriority",
+                   data={"hashes": torrent["hash"], "priority": priority})
 ```
 
-Register in action mapping:
-```python
-ACTION_MAP = {
-    # ... existing actions ...
-    "set_priority": set_priority,
-}
-```
-
-Use in rules:
+Register it alongside the existing entries in the executor's action-type dispatch map, then use it in rules exactly like a built-in action:
 ```yaml
 actions:
   - type: set_priority
@@ -236,26 +234,26 @@ actions:
       priority: "high"
 ```
 
-#### Using Custom Triggers (v0.3.0+)
+The four built-in priority actions (`increase_priority`, `decrease_priority`, `set_top_priority`, `set_bottom_priority` — see [Actions](Actions)) are implemented the same way and are a good reference for the pattern.
 
-**New in v0.3.0:** Define custom trigger names without code changes!
+#### Using Custom Contexts
 
-Simply use `--trigger` with any name you want:
+Contexts are fully free-form (see [Contexts](Contexts)) — there's no fixed list to extend, just submit jobs with whatever context string you want via the CLI client or HTTP API:
 
 ```bash
-# Define custom triggers
-qbt-rules --trigger hourly
-qbt-rules --trigger weekend
-qbt-rules --trigger low-bandwidth
-qbt-rules --trigger maintenance
+# Any of these context names work with zero configuration
+qbt-rules --context hourly --client-server-url http://localhost:5000 --client-api-key YOUR_KEY
+qbt-rules --context weekend --client-server-url http://localhost:5000 --client-api-key YOUR_KEY
+qbt-rules --context low-bandwidth --client-server-url http://localhost:5000 --client-api-key YOUR_KEY
+qbt-rules --context maintenance --client-server-url http://localhost:5000 --client-api-key YOUR_KEY
 ```
 
-Then filter rules by your custom trigger:
+Then filter rules by your custom context:
 
 ```yaml
 - name: "Weekend high-bandwidth downloads"
+  context: weekend
   conditions:
-    trigger: weekend
     all:
       - field: info.size
         operator: larger_than
@@ -264,8 +262,8 @@ Then filter rules by your custom trigger:
     - type: force_start
 
 - name: "Hourly cleanup"
+  context: [hourly, manual]  # Runs for either context
   conditions:
-    trigger: [hourly, manual]  # Runs on multiple triggers
     all:
       - field: info.ratio
         operator: ">="
@@ -276,53 +274,49 @@ Then filter rules by your custom trigger:
         keep_files: true
 ```
 
-**Cron examples:**
+**Cron examples** (submitted to a running server via the CLI client, or a lightweight sidecar container hitting the HTTP API directly):
 
 ```bash
 # Run hourly cleanup every hour
-0 * * * * qbt-rules --trigger hourly
+0 * * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=hourly"
 
 # Run weekend rules on Saturday/Sunday
-0 0 * * 6,0 qbt-rules --trigger weekend
+0 0 * * 6,0 curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=weekend"
 
 # Run maintenance at 3 AM
-0 3 * * * qbt-rules --trigger maintenance
+0 3 * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=maintenance"
 ```
 
 ### Scaling Strategies
 
-#### Horizontal Scaling
+There's one server per qBittorrent instance — you don't run multiple standalone "instances" the way older, pre-v0.4.0 versions worked. Everything below scales *within* that single client-server deployment.
 
-Run multiple instances with different config directories:
+#### Concurrent Job Processing
 
-**Instance 1 - Categorization (runs frequently):**
+Jobs are queued (SQLite or Redis, see [In-Depth Configuration](In‐Depth-Configuration)) and picked up by background workers. If jobs are backing up under load, increase worker concurrency rather than running separate processes:
+
 ```bash
-# Cron: Every 15 minutes
-*/15 * * * * qbt-rules --trigger scheduled --config-dir /config/categorization
+# config.yml
+server:
+  workers: 4   # default is 1
 ```
 
-**Instance 2 - Cleanup (runs daily):**
+Multiple submitters (webhooks firing rapidly, a cron sweep, a manual run) are safe to fire concurrently — they all land in the same queue and get worked off in order by whichever workers are free. For genuinely high torrent counts, switching `queue.backend` from `sqlite` to `redis` reduces lock contention under heavy concurrent submission.
+
+**Separating workloads by context** still makes sense — just point every submitter at the same server:
+
 ```bash
-# Cron: Daily at 3 AM
-0 3 * * * qbt-rules --trigger scheduled --config-dir /config/cleanup
+# Frequent, single-torrent categorization (webhook, not cron)
+curl -X POST "http://qbt-rules:5000/api/execute?context=on_added&hash=%I&key=YOUR_KEY"
+
+# Daily cleanup sweep across the whole library
+0 3 * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=cleanup"
 ```
 
-**Instance 3 - Webhooks (qBittorrent configuration):**
-```bash
-# In qBittorrent → Tools → Options → Downloads
-qbt-rules --trigger on_added --hash "%I"
-qbt-rules --trigger on_completed --hash "%I"
-```
+#### Large Libraries
 
-#### Batch Processing
+For very large torrent libraries (10,000+), there's no manual batching to configure — the engine already evaluates torrents one at a time against the rule set and issues qBittorrent API calls per-torrent, so memory use stays flat regardless of library size. The practical levers if a sweep is taking too long are:
 
-For very large torrent libraries (10,000+), implement batch processing:
-
-```python
-# Process torrents in chunks of 100
-BATCH_SIZE = 100
-for i in range(0, len(all_torrents), BATCH_SIZE):
-    batch = all_torrents[i:i+BATCH_SIZE]
-    engine.execute(api, batch)
-    time.sleep(1)  # Rate limiting
-```
+- Order conditions cheap-first within `all:` blocks so expensive fields (`files.*`, `peers.*`) are only checked once cheap fields (`info.category`, `info.state`) have already narrowed the match (see [Performance Optimization](#performance-optimization) above).
+- Scope webhook-triggered jobs to a single torrent with `&hash=%I` instead of re-evaluating the whole library on every event.
+- Increase `server.workers` if multiple jobs are queued concurrently and workers, not per-torrent evaluation, are the bottleneck.

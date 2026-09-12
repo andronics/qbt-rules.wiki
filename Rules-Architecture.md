@@ -3,27 +3,28 @@
 
 ```
 ┌─────────────────────────────────────────┐
-│ Trigger Execution                       │
-│ (manual/scheduled/on_added/on_completed)│
+│ Job Submitted (context=X)               │
+│ manual / cron sweep / webhook / etc.    │
 └────────────────┬────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────┐
 │ Load Torrent(s)                         │
-│ • All torrents (manual/scheduled)       │
-│ • Single torrent (webhooks)             │
+│ • All torrents (no hash param)          │
+│ • Single torrent (webhooks, &hash=%I)   │
 └────────────────┬────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────┐
 │ Load Rules (config/rules.yml)           │
+│ Expand $ref / substitute ${vars.x}      │
 │ Rules execute in file order             │
 └────────────────┬────────────────────────┘
                  │
     ┌────────────┴────────────┐
     │ For Each Rule:          │
     │ 1. Check if enabled     │
-    │ 2. Check trigger filter │
+    │ 2. Check context match  │
     └────────────┬────────────┘
                  │
     ┌────────────▼────────────┐
@@ -60,6 +61,8 @@
     this    │  rules for
     torrent │ this torrent
 ```
+
+**Reference Resolution:** If `rules.yml` has a `refs:` block, every rule's `conditions:`/`actions:` is expanded before evaluation — `$ref: conditions.name`/`$ref: actions.name` are replaced with the structure they point to, and `${vars.x}` placeholders are substituted with their values. This happens once per rule, per job, before that rule is checked against any torrent. See [Reusable References](Reusable-References) for the full mechanics.
 
 ### Condition Evaluation Logic
 
@@ -179,7 +182,7 @@ Some fields return **lists** (collections):
 - `peers.*` - List of peers
 - `webseeds.*` - List of web seeds
 
-**Operators check if ANY item matches:**
+**Positive operators check if ANY item matches:**
 
 ```yaml
 - field: trackers.url
@@ -194,3 +197,14 @@ Some fields return **lists** (collections):
   value: '(?i)\.rar$'
 # Returns TRUE if ANY file name ends with .rar
 ```
+
+**Negation operators (`!=`, `not_in`, `not_contains`) are the exception — they check if ALL items satisfy the negation:**
+
+```yaml
+- field: trackers.url
+  operator: not_contains
+  value: ".private"
+# Returns TRUE only if NO tracker URL contains ".private" (i.e. every item fails to match)
+```
+
+If ANY-match semantics applied here too, a torrent with even one non-matching tracker would trivially satisfy the negation, which defeats the point of the check. See [Conditions](Conditions) for a worked example.

@@ -1,5 +1,7 @@
 Conditions determine which torrents match a rule. Three logical groups are available: `all`, `any`, and `none`.
 
+If you find yourself writing the same condition block into multiple rules, see [Reusable References](Reusable-References) — you can define it once under `refs.conditions` and pull it in anywhere with `$ref: conditions.name`.
+
 ### Overview
 
 **Condition Groups:**
@@ -455,8 +457,9 @@ conditions:
 **Collection Field Behavior:**
 
 For collection fields (`trackers.*`, `files.*`, `peers.*`, `webseeds.*`):
-- Operators check if **ANY item** in the collection matches
-- Returns `true` if at least one item matches
+- **Positive operators** (`==`, `contains`, `in`, `matches`, `>`, `<`, ...) check if **ANY item** in the collection matches — returns `true` if at least one item matches.
+- **Negation operators** (`!=`, `not_in`, `not_contains`) are the exception and check if **ALL items** satisfy the negation — i.e. none of the items positively match. This is intentional: with tags `["private", "iptorrent.com"]`, `not_contains: "private"` must be `false` (the torrent *is* tagged private), which only holds if every item independently fails to match "private". An ANY-based negation would incorrectly return `true` because the `"iptorrent.com"` tag alone "doesn't contain private".
+- An empty collection satisfies negation operators (`true`) and fails every positive operator (`false`).
 
 **Examples:**
 

@@ -41,7 +41,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
 
 1. **Enable trace mode:**
    ```bash
-   qbt-rules --trace
+   docker exec qbt-rules qbt-rules --dry-run --context manual --trace --wait
    ```
 
 2. **Check condition evaluation:**
@@ -76,7 +76,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
 1. **Dry-run mode enabled:**
    ```bash
    # Remove --dry-run to apply changes
-   qbt-rules  # Not --dry-run
+   docker exec qbt-rules qbt-rules --context manual --wait
    ```
 
 2. **Idempotent action already applied:**
@@ -157,46 +157,44 @@ curl -X GET "http://localhost:8080/api/v2/torrents/properties?hash=TORRENT_HASH"
 #### Test config file syntax
 
 ```bash
-# Validate YAML syntax
-python -c "import yaml; yaml.safe_load(open('~/.config/qbt-rules/config.yml'.replace('~', __import__('os').path.expanduser('~'))))"
-
-# Or use the built-in validator
-qbt-rules --validate
+# Use the built-in validator (checks both config.yml and rules.yml)
+docker exec qbt-rules qbt-rules --validate
 ```
 
-#### Test qbt-rules installation
+#### Test the server is healthy
 
 ```bash
-# Verify qbt-rules is installed
-qbt-rules --version
+# Server health endpoint
+curl http://localhost:5000/api/health
 
-# Verify package imports
-python -c "from qbt_rules.api import QBittorrentAPI; print('✓ API')"
-python -c "from qbt_rules.config import Config; print('✓ Config')"
-python -c "from qbt_rules.engine import RulesEngine; print('✓ Engine')"
+# Reported version
+docker exec qbt-rules qbt-rules --version
+
+# Which image tag is actually running
+docker inspect qbt-rules --format '{{.Config.Image}}'
 ```
 
 #### Run with maximum verbosity
 
 ```bash
-# Enable all logging
-qbt-rules --trace --dry-run
+# Enable all logging for a single job
+docker exec qbt-rules qbt-rules --trace --dry-run --context manual --wait
 
 # Or with DEBUG log level
-qbt-rules --trace --log-level DEBUG --dry-run
+docker exec qbt-rules qbt-rules --trace --log-level DEBUG --dry-run --context manual --wait
 ```
 
-#### Check Python environment
+#### Check the container environment
 
 ```bash
-# Verify Python version (3.8+ required)
-python --version
+# Confirm the container is running and its uptime
+docker ps --filter name=qbt-rules
 
-# Check installation
-pip show qbt-rules
+# Check what config/env values the container actually resolved
+docker exec qbt-rules env | grep QBT_RULES_
 
-# Or check dependencies directly
-pip list | grep -E '(qbt-rules|requests|pyyaml)'
+# Tail container logs directly
+docker logs -f qbt-rules
 ```
 
 ### Log Analysis
@@ -255,12 +253,16 @@ pip list | grep -E '(qbt-rules|requests|pyyaml)'
 
 **Solutions:**
 
-1. **Add filters to reduce torrent set:**
+1. **Put cheap `info.*` checks first in `all:`** (no separate pre-filter exists — `all()` evaluation short-circuits, so expensive fields later in the list never run once an earlier check fails):
    ```yaml
    conditions:
-     filter:
-       category: "Movies"  # Only process specific category
-       state: "downloading"  # Only active torrents
+     all:
+       - field: info.category
+         operator: "=="
+         value: "Movies"
+       - field: info.state
+         operator: "=="
+         value: "downloading"
    ```
 
 2. **Avoid expensive fields:**
@@ -285,17 +287,24 @@ pip list | grep -E '(qbt-rules|requests|pyyaml)'
 4. **Run less frequently:**
    ```bash
    # Cron: Every 6 hours instead of hourly
-   0 */6 * * * qbt-rules --trigger scheduled
+   0 */6 * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=scheduled"
+   ```
+
+5. **Increase worker concurrency** if multiple jobs are queuing up faster than they're processed:
+   ```yaml
+   # config.yml
+   server:
+     workers: 4  # default is 1
    ```
 
 #### High memory usage
 
 **Symptoms:**
-- Python process using excessive RAM
+- Container using excessive RAM
 - Out of memory errors
 
-**Solutions:**
+The engine already evaluates torrents one at a time rather than loading everything into memory for batch processing, so memory use should stay flat regardless of library size. If you're still seeing high memory:
 
-1. **Process torrents in batches** (requires code modification)
-2. **Reduce concurrent API calls**
-3. **Clear caches more frequently**
+1. **Check the queue backend** — a very large backlog of completed jobs in SQLite/Redis can grow the queue database over time; confirm `queue.cleanup_after` (in `config.yml`) is set to prune old job records
+2. **Check for a stuck/looping job** via `--list-jobs` — a job retried indefinitely will keep accumulating log data
+3. **Reduce `server.workers`** if multiple concurrent large jobs (each holding their own per-job torrent-list cache) are running at once on a memory-constrained host

@@ -1,82 +1,133 @@
 
 ### config.yml Reference
 
-The `config.yml` file contains connection settings, logging configuration, and engine options.
+`config.yml` contains server, queue, client, qBittorrent connection, and logging settings. It lives in the mounted `/config` directory; a default copy is created automatically on first run if one doesn't already exist.
 
 | Section | Parameter | Type | Default | Description |
 |---------|-----------|------|---------|-------------|
+| **server** | `host` | string | `0.0.0.0` | HTTP API bind address (used with `--serve`) |
+| | `port` | integer | `5000` | HTTP API port |
+| | `api_key` | string | *(required)* | API key clients/webhooks must present |
+| | `workers` | integer | `1` | Gunicorn worker processes |
+| **queue** | `backend` | string | `sqlite` | Job queue backend: `sqlite` or `redis` |
+| | `sqlite_path` | string | `/config/qbt-rules.db` | SQLite database path (when `backend: sqlite`) |
+| | `redis_url` | string | *(unset)* | Redis connection URL (when `backend: redis`), e.g. `redis://[:password@]host[:port][/db]` |
+| | `cleanup_after` | string/int | `7d` | Job retention period — `Xd`/`Xw` or a raw integer of seconds |
+| **client** | `server_url` | string | `http://localhost:5000` | Server URL the CLI client submits jobs to |
+| | `api_key` | string | *(required)* | Must match `server.api_key` |
 | **qbittorrent** | `host` | string | `http://localhost:8080` | qBittorrent Web UI URL |
-| | `user` | string | `admin` | Username for authentication |
-| | `pass` | string | *(required)* | Password (supports env vars) |
-| **logging** | `level` | string | `INFO` | Log level: DEBUG, INFO, WARNING, ERROR |
-| | `file` | string | `logs/qbittorrent.log` | Log file path (relative to CONFIG_DIR) |
-| | `trace_mode` | boolean | `false` | Include module/function/line in logs |
-| **engine** | `dry_run` | boolean | `false` | Test mode without executing actions |
+| | `username` | string | `admin` | Web UI username |
+| | `password` | string | *(required)* | Web UI password |
+| **rules** | `file` | string | `/config/rules.yml` | Path to the rules file |
+| **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| | `file` | string | `/config/qbt-rules.log` | Log file path |
+| | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
+| | `http_access` | boolean | `false` | Log every HTTP request (including health checks) — noisy, off by default |
 
 **Example config.yml:**
 
 ```yaml
-# qBittorrent connection settings
+server:
+  host: 0.0.0.0
+  port: 5000
+  api_key: your-secure-api-key-here
+  workers: 1
+
+queue:
+  backend: sqlite
+  sqlite_path: /config/qbt-rules.db
+  cleanup_after: 7d
+
+client:
+  server_url: http://localhost:5000
+  api_key: your-secure-api-key-here
+
 qbittorrent:
-  host: ${QBITTORRENT_HOST:-http://localhost:8080}
-  user: ${QBITTORRENT_USER:-admin}
-  pass: ${QBITTORRENT_PASS}
+  host: http://qbittorrent:8080
+  username: admin
+  password: adminpass
 
-# Logging configuration
+rules:
+  file: /config/rules.yml
+
 logging:
-  level: ${LOG_LEVEL:-INFO}
-  file: ${LOG_FILE:-logs/qbittorrent.log}
-  trace_mode: ${TRACE_MODE:-false}
-
-# Engine settings
-engine:
-  dry_run: ${DRY_RUN:-false}
+  level: INFO
+  file: /config/qbt-rules.log
+  trace_mode: false
+  http_access: false
 ```
 
-### Environment Variable Expansion
+### Environment Variable Overrides
 
-Config files support environment variable expansion using the syntax:
+There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax inside `config.yml` — every config key instead has a matching `QBT_RULES_*` environment variable that overrides it directly:
+
+| Config key | Environment variable |
+|------------|----------------------|
+| `server.host` | `QBT_RULES_SERVER_HOST` |
+| `server.port` | `QBT_RULES_SERVER_PORT` |
+| `server.api_key` | `QBT_RULES_SERVER_API_KEY` |
+| `server.workers` | `QBT_RULES_SERVER_WORKERS` |
+| `queue.backend` | `QBT_RULES_QUEUE_BACKEND` |
+| `queue.sqlite_path` | `QBT_RULES_QUEUE_SQLITE_PATH` |
+| `queue.redis_url` | `QBT_RULES_QUEUE_REDIS_URL` |
+| `queue.cleanup_after` | `QBT_RULES_QUEUE_CLEANUP_AFTER` |
+| `client.server_url` | `QBT_RULES_CLIENT_SERVER_URL` |
+| `client.api_key` | `QBT_RULES_CLIENT_API_KEY` |
+| `qbittorrent.host` | `QBT_RULES_QBITTORRENT_HOST` |
+| `qbittorrent.username` | `QBT_RULES_QBITTORRENT_USERNAME` |
+| `qbittorrent.password` | `QBT_RULES_QBITTORRENT_PASSWORD` |
+| `rules.file` | `QBT_RULES_RULES_FILE` |
+| `logging.level` | `QBT_RULES_LOG_LEVEL` |
+| `logging.file` | `QBT_RULES_LOG_FILE` |
+| `logging.trace_mode` | `QBT_RULES_LOG_TRACE_MODE` |
+| `logging.http_access` | `QBT_RULES_LOG_HTTP_ACCESS` |
+
+**Resolution order (highest to lowest priority):**
+1. CLI flags (e.g. `--server-port 5000`)
+2. `_FILE`-suffixed environment variable (e.g. `QBT_RULES_SERVER_API_KEY_FILE=/run/secrets/api_key`)
+3. Environment variable directly (e.g. `QBT_RULES_SERVER_API_KEY=abc123`)
+4. This config file
+5. Default value
+
+**Every** `QBT_RULES_*` variable has a `_FILE` counterpart that reads the value from a file instead of taking it literally — the standard pattern for Docker/Compose secrets:
 
 ```yaml
-parameter: ${VARIABLE_NAME:-default_value}
+# docker-compose.yml
+services:
+  qbt-rules:
+    environment:
+      QBT_RULES_SERVER_API_KEY_FILE: /run/secrets/api_key
+      QBT_RULES_QBITTORRENT_PASSWORD_FILE: /run/secrets/qbt_password
+    secrets:
+      - api_key
+      - qbt_password
+secrets:
+  api_key:
+    file: ./secrets/api_key.txt
+  qbt_password:
+    file: ./secrets/qbt_password.txt
 ```
 
-**Behavior:**
-- If `VARIABLE_NAME` is set → uses its value
-- If `VARIABLE_NAME` is not set → uses `default_value`
-- If `VARIABLE_NAME` is not set and no default → empty string
-
-**Precedence:**
-1. Environment variable (highest priority)
-2. Config file default value
-3. Empty string
-
-**Examples:**
-
-```yaml
-# Use environment variable, fallback to localhost
-host: ${QBITTORRENT_HOST:-http://localhost:8080}
-
-# Required environment variable (no default)
-pass: ${QBITTORRENT_PASS}
-
-# Boolean from environment
-dry_run: ${DRY_RUN:-false}
-```
+In a typical Docker deployment, most people set the required values (`server.api_key`, `qbittorrent.username`/`password`) via environment variables in `docker-compose.yml` and leave `config.yml` at its defaults for everything else.
 
 ### rules.yml Reference
 
-The `rules.yml` file defines automation rules. Rules execute in **file order** (top to bottom).
+The `rules.yml` file defines automation rules, and optionally a `refs:` block (see [Reusable References](Reusable-References)). Rules execute in **file order** (top to bottom) — there's no separate priority/ordering field.
 
-**Rule Structure:**
+**File Structure:**
 
 ```yaml
+refs:            # optional — see Reusable References
+  vars: {}
+  conditions: {}
+  actions: {}
+
 rules:
   - name: "Descriptive rule name"
     enabled: true
     stop_on_match: false
+    context: manual   # optional — see Contexts
     conditions:
-      trigger: manual  # Optional: filter by trigger type
       all: []   # All conditions must match (AND)
       any: []   # Any condition must match (OR)
       none: []  # No conditions can match (NOT)
@@ -85,24 +136,26 @@ rules:
         params: {}
 ```
 
-**Field Reference:**
+**Rule Field Reference:**
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `name` | string | Yes | - | Human-readable rule name for logs |
-| `enabled` | boolean | Yes | - | Set to `false` to disable rule |
-| `stop_on_match` | boolean | Yes | `false` | If true, matched torrents skip remaining rules |
-| `conditions` | object | Yes | - | Conditions object (see below) |
-| `actions` | list | Yes | - | List of actions to execute |
+| `name` | string | **Yes** | - | Human-readable rule name for logs |
+| `enabled` | boolean | No | `true` | Set to `false` to disable the rule without deleting it |
+| `stop_on_match` | boolean | No | `false` | If true, matched torrents skip remaining rules |
+| `context` | string or list | No | *(none — runs regardless of context)* | Sibling of `conditions`/`actions`, **not** nested inside `conditions`. See [Contexts](Contexts) |
+| `conditions` | object or list | **Yes** | - | Conditions object (see below). Must be present — use `{}` for an unconditional rule, not a blank/null value |
+| `actions` | list | **Yes** | - | List of actions to execute |
 
 **Conditions Object:**
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `trigger` | string or list | No | Filter rule by trigger type(s) |
 | `all` | list | No | All conditions must be true (AND) |
 | `any` | list | No | At least one condition must be true (OR) |
 | `none` | list | No | No conditions can be true (NOT) |
+
+`conditions` can also be a **bare list** instead of an object — every entry is implicitly AND-ed together, equivalent to wrapping it in `all:`. This is the form used throughout [Reusable References](Reusable-References) to mix `$ref: conditions.name` entries with inline conditions.
 
 **Condition Item:**
 
@@ -115,7 +168,7 @@ rules:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `field` | string | Yes | Dot notation field path (e.g., `info.name`, `trackers.url`) |
-| `operator` | string | Yes | Comparison operator (see Operators section) |
+| `operator` | string | Yes | Comparison operator (see [Conditions](Conditions#operator-reference)) |
 | `value` | any | Yes | Value to compare against |
 
 **Action Item:**
@@ -128,14 +181,14 @@ rules:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `type` | string | Yes | Action name (see Actions section) |
+| `type` | string | Yes | Action name (see [Actions](Actions)) |
 | `params` | object | No | Action-specific parameters |
 
 ### Key Concepts
 
 #### File Order Execution
 
-Rules execute **top to bottom** in the order they appear in `rules.yml`. This provides predictable, easy-to-understand behavior.
+Rules execute **top to bottom** in the order they appear in `rules.yml`. This provides predictable, easy-to-understand behavior — there is no rule-level priority field that reorders execution independent of file position.
 
 **Best Practice:**
 - **Top:** Blocking/filtering rules with `stop_on_match: true`
@@ -164,7 +217,7 @@ rules:
 
 When `stop_on_match: true` and a torrent matches the rule:
 - The rule's actions execute on that torrent
-- That torrent **skips all remaining rules** in the current execution
+- That torrent **skips all remaining rules** in the current job
 - Other torrents continue processing normally
 
 **Use Cases:**
@@ -196,7 +249,7 @@ Empty condition groups are **ignored** (treated as always true):
 
 ```yaml
 conditions:
-  all:  # Empty - ignored
+  all: []  # Empty - ignored
   any:
     - field: info.ratio
       operator: ">"
@@ -204,8 +257,12 @@ conditions:
   # Effectively: any conditions must match
 ```
 
-If **all groups are empty**, the rule matches **all torrents**:
+If **all groups are empty or absent**, the rule matches **all torrents** — but `conditions` must still be present as an explicit empty object, not blank/null:
 
 ```yaml
 conditions: {}  # Matches everything
+
+# NOT this — a blank value parses as null and logs an evaluation
+# error per torrent instead of matching everything:
+# conditions:
 ```

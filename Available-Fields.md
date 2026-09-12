@@ -17,7 +17,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 - **info.***: Already loaded, use freely
 - **Per-torrent fields**: Cached after first use for that torrent
 - **Global fields**: Cached after first use, shared across all torrents
-- **Collection fields** (trackers, files, peers, webseeds): Return lists, operators check ANY item
+- **Collection fields** (trackers, files, peers, webseeds): Return lists; positive operators check if ANY item matches, but negation operators (`!=`/`not_in`/`not_contains`) check if ALL items satisfy the negation — see [Conditions](Conditions#collection-field-behavior) for why
 
 ### Core Torrent Data
 
@@ -29,7 +29,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.name` | string | Torrent name | `"Movie.2160p.BluRay"` |
 | `info.state` | string | Current state | `downloading`, `uploading`, `stalledUP`, `stalledDL`, `pausedUP`, `pausedDL`, `queuedUP`, `queuedDL`, `checkingUP`, `checkingDL`, `error`, `missingFiles`, `metaDL` |
 | `info.category` | string | Category name | `"movies"`, `""` (empty) |
-| `info.tags` | string | Comma-separated tags | `"hd,private"`, `""` |
+| `info.tags` | string† | Comma-separated tags | `"hd,private"`, `""` |
 | `info.size` | integer | Total size in bytes | `1073741824` (1 GB) |
 | `info.progress` | float | Download progress (0.0-1.0) | `0.75` (75%) |
 | `info.dlspeed` | integer | Download speed (bytes/s) | `1048576` (1 MB/s) |
@@ -38,6 +38,8 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.uploaded` | integer | Uploaded bytes | `2147483648` |
 | `info.ratio` | float | Upload/download ratio | `2.0` |
 | `info.dl_limit` | integer | Download limit (bytes/s, -1=unlimited) | `1048576`, `-1` |
+
+† `info.tags` is documented by qBittorrent as a comma-separated string, but qbt-rules parses it into a **list** before evaluating conditions — so it follows collection-field ANY/ALL semantics (see above), not string semantics. `info.tags == ""` never matches (a list is never `==` a string); use `operator: not_contains, value: ""` to check for no tags — see the [FAQ](Frequently-Asked-Questions) for why.
 | `info.up_limit` | integer | Upload limit (bytes/s, -1=unlimited) | `524288`, `-1` |
 | `info.num_seeds` | integer | Connected seeds | `5` |
 | `info.num_leechs` | integer | Connected leeches | `2` |
@@ -50,7 +52,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.tracker` | string | Primary tracker URL | `"https://tracker.example.com"` |
 | `info.save_path` | string | Save directory | `"/downloads/movies"` |
 | `info.content_path` | string | Full path to content | `"/downloads/movies/Movie"` |
-| `info.priority` | integer | Queue priority (1=highest, 8=lowest) | `1` |
+| `info.priority` | integer | Queue position (`-1` if qBittorrent's queueing feature is disabled; otherwise ascending, `1`=first to run) | `1`, `-1` |
 | `info.auto_tmm` | boolean | Automatic Torrent Management enabled | `true`, `false` |
 | `info.force_start` | boolean | Force start enabled | `true`, `false` |
 
@@ -97,7 +99,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 
 **One API call per torrent (cached after first use)**
 
-**Collection:** Returns list of values. Operators check if **ANY** tracker matches.
+**Collection:** Returns list of values. Positive operators check if **ANY** tracker matches; negation operators (`!=`/`not_in`/`not_contains`) check if **ALL** trackers satisfy the negation.
 
 | Field | Type | Description | Example Values |
 |-------|------|-------------|----------------|
@@ -122,6 +124,11 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 - field: trackers.status
   operator: ==
   value: 4
+
+# Returns TRUE only if NO tracker URL contains ".private" (ALL must fail to match)
+- field: trackers.url
+  operator: not_contains
+  value: ".private"
 ```
 
 **Common Use Cases:**
@@ -152,7 +159,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 
 **One API call per torrent (cached after first use)**
 
-**Collection:** Returns list of values. Operators check if **ANY** file matches.
+**Collection:** Returns list of values. Positive operators check if **ANY** file matches; negation operators (`!=`/`not_in`/`not_contains`) check if **ALL** files satisfy the negation.
 
 | Field | Type | Description | Example Values |
 |-------|------|-------------|----------------|
@@ -175,6 +182,11 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 - field: files.size
   operator: ">"
   value: 10737418240
+
+# Returns TRUE only if NO file name ends with .rar (ALL must fail to match)
+- field: files.name
+  operator: not_contains
+  value: ".rar"
 ```
 
 **Common Use Cases:**

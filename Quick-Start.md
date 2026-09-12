@@ -1,82 +1,91 @@
 
+### Prerequisites
+
+- Docker and Docker Compose
+- qBittorrent with Web UI enabled
+
 ### Installation
 
-**Option 1: Install from PyPI (recommended)**
+qbt-rules is distributed as a Docker image only (`ghcr.io/andronics/qbt-rules`) — there is no PyPI package to install for end users.
 
 ```bash
-# Install the package
-pip install qbt-rules
-
-# Create config directory (if not exists)
-mkdir -p ~/.config/qbt-rules
-
-# Download example configurations
-curl -o ~/.config/qbt-rules/config.yml \
-  https://raw.githubusercontent.com/andronics/qbt-rules/main/config/config.example.yml
-curl -o ~/.config/qbt-rules/rules.yml \
-  https://raw.githubusercontent.com/andronics/qbt-rules/main/config/rules.example.yml
-
-# Edit config with your qBittorrent credentials
-nano ~/.config/qbt-rules/config.yml
-```
-
-**Option 2: Install from source**
-
-```bash
-# Clone the repository
-git clone https://github.com/andronics/qbt-rules.git
+# Create directory structure
+mkdir -p qbt-rules/config
 cd qbt-rules
-
-# Install in editable mode
-pip install -e .
-
-# Copy example configurations
-cp config/config.example.yml config/config.yml
-cp config/rules.example.yml config/rules.yml
 ```
 
-### Basic Configuration
+**Create `docker-compose.yml`:**
 
-1. **Set qBittorrent Connection**
+```yaml
+version: '3.8'
 
-   Edit `config/config.yml` or set environment variables:
+services:
+  qbt-rules:
+    image: ghcr.io/andronics/qbt-rules:latest
+    container_name: qbt-rules
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./config:/config
+    environment:
+      # Server configuration
+      QBT_RULES_SERVER_API_KEY: "your-secure-api-key-here"  # Change this!
 
-   ```bash
-   export QBITTORRENT_HOST="http://localhost:8080"
-   export QBITTORRENT_USER="admin"
-   export QBITTORRENT_PASS="your_password"
-   ```
+      # qBittorrent connection
+      QBT_RULES_QBITTORRENT_HOST: "http://qbittorrent:8080"
+      QBT_RULES_QBITTORRENT_USERNAME: "admin"
+      QBT_RULES_QBITTORRENT_PASSWORD: "adminpass"
 
-2. **Enable qBittorrent Web UI**
+      # Queue (SQLite default)
+      QBT_RULES_QUEUE_BACKEND: "sqlite"
+      QBT_RULES_QUEUE_SQLITE_PATH: "/config/qbt-rules.db"
+```
 
-   - Open qBittorrent → Tools → Options → Web UI
-   - Check "Web User Interface (Remote control)"
-   - Set username and password
-   - Note the port (default: 8080)
+On first run, default configuration files (`config.default.yml` and `rules.default.yml`) are copied automatically into `/config` as `config.yml` and `rules.yml` if those don't already exist — you don't need to fetch example configs yourself before starting the container.
+
+### Start the Server
+
+```bash
+# Start container
+docker-compose up -d
+
+# Check health
+curl http://localhost:5000/api/health
+
+# View logs
+docker-compose logs -f qbt-rules
+```
+
+### Enable the qBittorrent Web UI
+
+- Open qBittorrent → Tools → Options → Web UI
+- Check "Web User Interface (Remote control)"
+- Set the username and password you used in `QBT_RULES_QBITTORRENT_USERNAME`/`_PASSWORD` above
+- Note the port (default: 8080)
 
 ### Your First Rule
 
-Let's create a simple rule to auto-categorize HD movies.
-
-**Edit `config/rules.yml`:**
+Edit `config/rules.yml` (mounted from your host at `./config/rules.yml`):
 
 ```yaml
 rules:
   - name: "Auto-categorize HD movies"
     enabled: true
-    stop_on_match: false
+    stop_on_match: true
+    context: torrent-imported   # sibling of conditions/actions — runs when torrents are added
     conditions:
       all:
         - field: info.name
           operator: matches
           value: '(?i).*(1080p|2160p|4k).*'
         - field: info.category
-          operator: ==
+          operator: "=="
           value: ""
     actions:
       - type: set_category
         params:
-          category: movies-hd
+          category: "Movies-HD"
       - type: add_tag
         params:
           tags:
@@ -87,47 +96,59 @@ rules:
 **What this rule does:**
 1. **Matches:** Torrents with "1080p", "2160p", or "4k" in the name (case-insensitive)
 2. **AND:** Currently have no category assigned
-3. **Actions:** Sets category to "movies-hd" and adds tags
+3. **Actions:** Sets category to "Movies-HD" and adds tags
 
-**Important:** Create the "movies-hd" category in qBittorrent first!
+**Important:** Create the "Movies-HD" category in qBittorrent first!
 
 ### Testing Your Setup
 
-**Dry-run mode** (see what would happen without making changes):
+Run the CLI client from inside the server's container — no separate install needed:
 
 ```bash
-qbt-rules --dry-run
+# Dry-run mode (see what would happen without making changes)
+docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --wait
 ```
 
-**Expected output:**
+**Expected output (job runs, then reports results):**
 ```
-2024-12-10 12:00:00 | INFO     | Successfully authenticated with qBittorrent
-2024-12-10 12:00:00 | INFO     | Loaded 1 rules (execute in file order)
-2024-12-10 12:00:00 | INFO     | Would set_category Movie.2160p.BluRay to movies-hd (params={'category': 'movies-hd'})
-2024-12-10 12:00:00 | INFO     | Would add_tag Movie.2160p.BluRay (params={'tags': ['hd', 'auto-categorized']})
-2024-12-10 12:00:00 | INFO     | Rule 'Auto-categorize HD movies' matched 1 torrent(s)
+2026-01-05 12:00:00 | INFO | Job abc123 queued (context=torrent-imported)
+2026-01-05 12:00:00 | INFO | Successfully authenticated with qBittorrent
+2026-01-05 12:00:00 | INFO | Loaded 1 rules (execute in file order)
+2026-01-05 12:00:00 | INFO | Would set_category Movie.2160p.BluRay to Movies-HD (params={'category': 'Movies-HD'})
+2026-01-05 12:00:00 | INFO | Would add_tag Movie.2160p.BluRay (params={'tags': ['hd', 'auto-categorized']})
+2026-01-05 12:00:00 | INFO | Rule 'Auto-categorize HD movies' matched 1 torrent(s)
+2026-01-05 12:00:00 | INFO | Job abc123 completed
 ```
 
 **Run for real** (remove `--dry-run`):
 
 ```bash
-qbt-rules
+docker exec qbt-rules qbt-rules --context torrent-imported --wait
+```
+
+**Using the HTTP API instead of the CLI client:**
+```bash
+# Queue a job
+curl -X POST "http://localhost:5000/api/execute?context=torrent-imported&key=your-api-key"
+
+# Check job status
+curl "http://localhost:5000/api/jobs?key=your-api-key" | jq
 ```
 
 **Other useful commands:**
 
 ```bash
 # Validate rules syntax
-qbt-rules --validate
+docker exec qbt-rules qbt-rules --validate
 
 # List all enabled rules
-qbt-rules --list-rules
+docker exec qbt-rules qbt-rules --list-rules
 
 # Debug with trace logging
-qbt-rules --dry-run --trace
+docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --trace --wait
 
 # Override log level
-qbt-rules --dry-run --log-level DEBUG
+docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --log-level DEBUG --wait
 ```
 
-Congratulations! You've created your first automation rule. Continue reading for comprehensive documentation.
+Congratulations! You've created your first automation rule. Continue reading for comprehensive documentation, starting with [Contexts](Contexts) to understand how jobs get triggered in the first place.

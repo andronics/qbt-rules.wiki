@@ -1,6 +1,6 @@
 ## 🎯 qbt-rules
 
-**v0.3.0** | [GitHub](https://github.com/andronics/qbt-rules)
+[GitHub](https://github.com/andronics/qbt-rules) • [Releases](https://github.com/andronics/qbt-rules/releases)
 
 ---
 
@@ -11,10 +11,11 @@
 
 ### 📖 Core Concepts
 - [Rules Architecture](Rules-Architecture)
-- [Triggers](Triggers)
+- [Contexts](Contexts)
 - [Conditions](Conditions)
 - [Actions](Actions)
 - [Available Fields](Available-Fields)
+- [Reusable References](Reusable-References)
 
 ### 🔧 Configuration
 - [In-Depth Configuration](In‐Depth-Configuration)
@@ -31,15 +32,15 @@
 
 ---
 
-### 🆕 What's New (v0.3.0)
-- ✅ Unified CLI (`qbt-rules`)
-- ✅ Custom triggers
-- ✅ Trigger-agnostic mode
-- ✅ Size operators (`50GB`)
+### 🔑 Key Features
+- 🚀 Client-server architecture (HTTP API + worker)
+- 📦 Persistent job queue (SQLite or Redis)
+- ♻️ Reusable references (`$ref`, `${vars.x}`)
+- 🐳 Docker-first deployment
 
 ---
 
 ### 🔗 Quick Links
-- [PyPI Package](https://pypi.org/project/qbt-rules/)
+- [Docker Image](https://github.com/andronics/qbt-rules/pkgs/container/qbt-rules)
 - [Report Issues](https://github.com/andronics/qbt-rules/issues)
 - [Discussions](https://github.com/andronics/qbt-rules/discussions)

@@ -1,9 +1,9 @@
 This section provides real-world rule examples organised by common use cases.
 
-**What's New in v0.3.0:**
-- 🆕 **Human-readable sizes**: Use `larger_than` and `smaller_than` with values like `"50GB"`, `"100MB"`, `"1TB"`
-- 🆕 **Custom triggers**: Define your own trigger names (e.g., `trigger: hourly`, `trigger: weekend`)
-- 🆕 **Trigger-agnostic mode**: Run all rules with `qbt-rules --trigger none`
+**Handy reminders while reading these examples:**
+- **Human-readable sizes**: Use `larger_than` and `smaller_than` with values like `"50GB"`, `"100MB"`, `"1TB"`
+- **Contexts are free-form**: Define your own context names (e.g., `context: hourly`, `context: weekend`) — see [Contexts](Contexts)
+- **Context-agnostic rules**: A rule with no `context:` field runs regardless of what context the job was submitted with. To run only those rules, submit a job with no `--context` flag at all (not `--context none` — that would be treated as the literal context string `"none"`, not "no context")
 
 ### Content Organisation
 
@@ -13,8 +13,8 @@ This section provides real-world rule examples organised by common use cases.
 - name: "Auto-categorize HD movies"
   enabled: true
   stop_on_match: true
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: info.name
         operator: matches
@@ -25,7 +25,7 @@ This section provides real-world rule examples organised by common use cases.
         category: "Movies-HD"
     - type: add_tag
       params:
-        tag: "movies"
+        tags: ["movies"]
 ```
 
 #### Auto-Categorize TV Shows
@@ -34,8 +34,8 @@ This section provides real-world rule examples organised by common use cases.
 - name: "Auto-categorize TV shows"
   enabled: true
   stop_on_match: true
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: info.name
         operator: matches
@@ -46,7 +46,7 @@ This section provides real-world rule examples organised by common use cases.
         category: "TV-Shows"
     - type: add_tag
       params:
-        tag: "tv"
+        tags: ["tv"]
 ```
 
 #### Organize by Tracker
@@ -55,8 +55,8 @@ This section provides real-world rule examples organised by common use cases.
 - name: "Categorize private tracker content"
   enabled: true
   stop_on_match: true
+  context: on_added
   conditions:
-    trigger: on_added
     any:
       - field: trackers.url
         operator: contains
@@ -70,7 +70,7 @@ This section provides real-world rule examples organised by common use cases.
         category: "Private"
     - type: add_tag
       params:
-        tag: "private-tracker"
+        tags: ["private-tracker"]
 ```
 
 ### 9.2 Content Filtering
@@ -81,8 +81,8 @@ This section provides real-world rule examples organised by common use cases.
 - name: "Remove torrents with only archives"
   enabled: true
   stop_on_match: true
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: files.name
         operator: matches
@@ -99,8 +99,8 @@ This section provides real-world rule examples organised by common use cases.
 - name: "Delete torrents with sample files"
   enabled: true
   stop_on_match: true
+  context: on_added
   conditions:
-    trigger: on_added
     any:
       - field: info.name
         operator: contains
@@ -119,8 +119,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Remove torrents too small (human-readable)"
   enabled: true
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: info.size
         operator: smaller_than
@@ -135,8 +135,8 @@ This section provides real-world rule examples organised by common use cases.
 
 - name: "Tag large downloads"
   enabled: true
+  context: on_added
   conditions:
-    trigger: on_added
     all:
       - field: info.size
         operator: larger_than
@@ -144,12 +144,12 @@ This section provides real-world rule examples organised by common use cases.
   actions:
     - type: add_tag
       params:
-        tag: "large-download"
+        tags: ["large-download"]
 
 - name: "Pause huge torrents during work hours"
   enabled: true
+  context: manual
   conditions:
-    trigger: manual
     all:
       - field: info.size
         operator: larger_than
@@ -168,8 +168,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Tag all private tracker torrents"
   enabled: true
+  context: manual
   conditions:
-    trigger: manual
     all:
       - field: trackers.url
         operator: not_contains
@@ -177,7 +177,7 @@ This section provides real-world rule examples organised by common use cases.
   actions:
     - type: add_tag
       params:
-        tag: "private"
+        tags: ["private"]
 ```
 
 #### Force Start on Specific Tracker
@@ -185,8 +185,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Force start low-seeded torrents on private trackers"
   enabled: true
+  context: manual
   conditions:
-    trigger: manual
     all:
       - field: trackers.url
         operator: contains
@@ -203,8 +203,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Reannounce torrents with tracker errors"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: trackers.msg
         operator: not_contains
@@ -223,8 +223,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Delete old completed torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: in
@@ -246,8 +246,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Delete stalled downloads after 7 days"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: "=="
@@ -266,8 +266,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Remove errored torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     any:
       - field: info.state
         operator: "=="
@@ -288,8 +288,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Pause torrents with high ratio and seeders"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.ratio
         operator: ">="
@@ -309,8 +309,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Force start torrents with low seeders"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.num_complete
         operator: "<="
@@ -327,8 +327,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Limit upload speed for old torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.completion_on
         operator: older_than
@@ -349,8 +349,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Recheck torrents with missing files"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: "=="
@@ -364,8 +364,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Delete permanently errored torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: "=="
@@ -384,8 +384,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Resume paused downloads with activity"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: "=="
@@ -404,8 +404,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Manage large, slow downloads (v0.3.0 syntax)"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.size
         operator: larger_than
@@ -429,7 +429,7 @@ This section provides real-world rule examples organised by common use cases.
         limit: 1048576  # 1 MB/s max (bytes/sec)
     - type: add_tag
       params:
-        tag: "throttled"
+        tags: ["throttled"]
 ```
 
 #### Conditional Seeding Strategy
@@ -437,8 +437,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Smart seeding based on ratio and time"
   enabled: true
+  context: on_completed
   conditions:
-    trigger: on_completed
     any:
       # High ratio achieved
       - field: info.ratio
@@ -456,7 +456,7 @@ This section provides real-world rule examples organised by common use cases.
     - type: stop
     - type: add_tag
       params:
-        tag: "seeding-complete"
+        tags: ["seeding-complete"]
 ```
 
 #### Private Tracker Automation
@@ -464,8 +464,8 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 - name: "Private tracker: force seed low-seeded content"
   enabled: true
+  context: on_completed
   conditions:
-    trigger: on_completed
     all:
       - field: trackers.url
         operator: contains
@@ -480,7 +480,7 @@ This section provides real-world rule examples organised by common use cases.
         category: "Private-Important"
     - type: add_tag
       params:
-        tag: "must-seed"
+        tags: ["must-seed"]
     - type: set_upload_limit
       params:
         limit: -1  # Unlimited
@@ -494,8 +494,8 @@ This section provides real-world rule examples organised by common use cases.
 # Complex cleanup rule with nested conditions
 - name: "Smart cleanup: old or well-seeded torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: in
@@ -522,8 +522,8 @@ This section provides real-world rule examples organised by common use cases.
 # Tiered priority based on multiple factors
 - name: "Priority seeding: underseed OR private tracker"
   enabled: true
+  context: on_completed
   conditions:
-    trigger: on_completed
     any:  # Top-level OR
       - all:  # Nested: Private tracker with low seeders
           - field: trackers.url
@@ -554,8 +554,8 @@ This section provides real-world rule examples organised by common use cases.
 # Exclude multiple categories with nested NONE
 - name: "Apply limits except to important categories"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.ratio
         operator: ">="
@@ -576,22 +576,22 @@ This section provides real-world rule examples organised by common use cases.
 
 ### Scheduled Maintenance Examples
 
-**Note:** Scheduling is controlled by cron, not by rules. Use `qbt-rules --trigger scheduled` in your crontab.
+**Note:** Scheduling is controlled by cron (or a systemd timer), not by rules — the schedule submits a job with `context=scheduled` to the running server; see [Contexts](Contexts) for the full submission options.
 
 ```bash
 # Daily cleanup at 3 AM
-0 3 * * * qbt-rules --trigger scheduled
+0 3 * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=scheduled"
 
 # Weekly recheck on Sundays at 4 AM
-0 4 * * 0 qbt-rules --trigger scheduled
+0 4 * * 0 curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=scheduled"
 ```
 
 ```yaml
 # Daily cleanup rule
 - name: "Daily cleanup: remove completed torrents"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: in
@@ -610,8 +610,8 @@ This section provides real-world rule examples organised by common use cases.
 # Weekly integrity check
 - name: "Weekly integrity check"
   enabled: true
+  context: scheduled
   conditions:
-    trigger: scheduled
     all:
       - field: info.state
         operator: in
@@ -626,8 +626,8 @@ This section provides real-world rule examples organised by common use cases.
 # Auto-categorize on add
 - name: "Webhook: Categorize new downloads"
   enabled: true
+  context: on_added
   conditions:
-    trigger: on_added
     any:
       - field: info.name
         operator: matches
@@ -641,13 +641,13 @@ This section provides real-world rule examples organised by common use cases.
         category: "Videos"
     - type: add_tag
       params:
-        tag: "auto-categorized"
+        tags: ["auto-categorized"]
 
 # Post-completion actions
 - name: "Webhook: Tag completed downloads"
   enabled: true
+  context: on_completed
   conditions:
-    trigger: on_completed
     all:
       - field: info.ratio
         operator: "<"
@@ -655,6 +655,6 @@ This section provides real-world rule examples organised by common use cases.
   actions:
     - type: add_tag
       params:
-        tag: "needs-seeding"
+        tags: ["needs-seeding"]
     - type: force_start
 ```

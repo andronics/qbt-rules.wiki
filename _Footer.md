@@ -2,12 +2,12 @@
 
 <div align="center">
 
-**qbt-rules** v0.3.0 | Python-based rules engine for qBittorrent automation
+**qbt-rules** | Client-server automation engine for qBittorrent
 
-[GitHub](https://github.com/andronics/qbt-rules) • [PyPI](https://pypi.org/project/qbt-rules/) • [Issues](https://github.com/andronics/qbt-rules/issues) • [Discussions](https://github.com/andronics/qbt-rules/discussions) • [Contributing](Contributing) • [License](License)
+[GitHub](https://github.com/andronics/qbt-rules) • [Docker Image](https://github.com/andronics/qbt-rules/pkgs/container/qbt-rules) • [Releases](https://github.com/andronics/qbt-rules/releases) • [Issues](https://github.com/andronics/qbt-rules/issues) • [Discussions](https://github.com/andronics/qbt-rules/discussions) • [Contributing](Contributing) • [License](License)
 
-**Requirements:** Python 3.8+ • qBittorrent 5.0+
+**Requirements:** Docker • qBittorrent with Web UI enabled
 
-Made with ❤️ by the qbt-rules community | Licensed under [MIT](License)
+Released into the public domain under the [Unlicense](License)
 
 </div>

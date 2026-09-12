@@ -1,7 +1,7 @@
 
 ### What is qbt-rules?
 
-qbt-rules is a Python-based rules engine that automates torrent management through the qBittorrent Web API v5.0+. It allows you to define declarative rules in YAML format that automatically organize, manage, and maintain your torrents based on custom conditions—no manual intervention required once configured.
+qbt-rules is a **client-server automation engine** for qBittorrent. A small HTTP server (backed by a persistent SQLite or Redis job queue and a background worker) evaluates declarative YAML rules against your torrents and executes actions — categorize, tag, pause, resume, delete, throttle — with no manual intervention once configured.
 
 ### Why Use This?
 
@@ -10,15 +10,16 @@ qbt-rules is a Python-based rules engine that automates torrent management throu
 - Clean up old or completed torrents to save disk space
 - Tag and organize torrents from specific trackers
 - Enforce ratio requirements for private trackers
-- Block unwanted content immediately upon arrival
+- Block unwanted or malicious content immediately upon arrival
 - Manage bandwidth limits dynamically based on conditions
 - Handle hundreds of torrents without manual work
 
 **Flexible & Powerful:**
 - Declarative YAML configuration (no coding required)
-- Rich condition operators (equality, comparison, regex, time-based)
+- Reusable references (`refs:` + `$ref` + `${vars.x}`) — define a condition or action sequence once, reuse it across every rule that needs it
+- Rich condition operators (equality, comparison, regex, time-based, list membership)
 - Access to 8 different qBittorrent API endpoint categories
-- Multiple trigger types (manual, scheduled, webhooks)
+- Any number of execution contexts you define yourself (webhooks, cron, manual)
 - Dry-run mode for safe testing
 - Idempotent actions prevent unnecessary operations
 
@@ -26,13 +27,17 @@ qbt-rules is a Python-based rules engine that automates torrent management throu
 
 ✅ **Declarative YAML Configuration** - Define rules in easy-to-read YAML files
 
-✅ **Multiple Trigger Types** - Manual CLI, scheduled cron, or real-time webhooks
+✅ **Client-Server Architecture** - HTTP API + persistent job queue + background worker; jobs survive server restarts
 
-✅ **Rich Condition Operators** - Equality, comparison, regex, time-based, list operations
+✅ **Reusable References** - Define variables, conditions, and action sequences once under `refs:`, reference them anywhere with `$ref`/`${vars.x}`
+
+✅ **Free-Form Execution Contexts** - No fixed trigger list; webhooks, cron, and manual runs all just pass whatever context string you choose
+
+✅ **Rich Condition Operators** - Equality, comparison, regex, time-based, list operations (`contains`/`not_contains`/`in`/`not_in` all accept list values)
 
 ✅ **Dot Notation Field Access** - Access 8 API categories: info, trackers, files, peers, properties, webseeds, transfer, app
 
-✅ **File-Order Execution** - Rules execute top-to-bottom for predictable behavior
+✅ **File-Order Execution** - Rules execute top-to-bottom for predictable behavior (no priority/ordering field — file position *is* the order)
 
 ✅ **Idempotent Actions** - Smart skipping prevents redundant operations
 
@@ -42,21 +47,16 @@ qbt-rules is a Python-based rules engine that automates torrent management throu
 
 ✅ **User-Friendly Errors** - Clear error messages with fix suggestions
 
-✅ **Docker Ready** - Includes Docker configuration for easy deployment
+✅ **Docker-First Deployment** - Multi-platform images (amd64, arm64) on GHCR
 
-✅ **qBittorrent v5.0+ Support** - Uses latest API endpoints
+✅ **Multi-Version qBittorrent Support** - v4.1 through v5.1+ via `qbittorrent-api`'s auto-detection
 
-✅ **Custom Triggers** *(v0.3.0+)* - Define your own trigger names for flexible scheduling
-
-✅ **Trigger-Agnostic Mode** *(v0.3.0+)* - Run all rules regardless of trigger filters
-
-✅ **Human-Readable Sizes** *(v0.3.0+)* - Use intuitive syntax like `"50GB"` or `"100MB"`
+✅ **Human-Readable Sizes** - Use intuitive syntax like `"50GB"` or `"100MB"`
 
 ✅ **Nested Conditions** - Complex boolean logic with nested `all`/`any`/`none` groups
 
 ### Requirements
 
-- **Python:** 3.8 or higher
-- **qBittorrent:** 5.0 or higher with Web UI enabled
-- **Installation:** `pip install qbt-rules`
-- **System:** Linux, macOS, Windows (or Docker)
+- **Docker** and Docker Compose (recommended — the only supported distribution method)
+- **qBittorrent** with Web UI enabled
+- **System:** anywhere Docker runs (Linux, macOS, Windows, NAS, homelab servers)
