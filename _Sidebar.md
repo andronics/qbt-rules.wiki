@@ -16,6 +16,7 @@
 - [Actions](Actions)
 - [Available Fields](Available-Fields)
 - [Reusable References](Reusable-References)
+- [HTTP API Reference](HTTP-API-Reference)
 
 ### 🔒 Security
 - [Security](Security)

@@ -6,7 +6,7 @@ This page maps the codebase itself — which module does what, and how a job cro
 |--------|-----------------|
 | `cli.py` | Entry point. Parses args and dispatches to either server mode (`--serve`) or client mode (default) |
 | `arguments.py` | Centralized `argparse` setup shared by both CLI modes |
-| `server.py` | Flask HTTP API (run under Gunicorn) — job submission, status, health, stats endpoints; API-key auth |
+| `server.py` | Flask HTTP API (run under Gunicorn) — job submission, status, health, stats endpoints; API-key auth (see [HTTP API Reference](HTTP-API-Reference)) |
 | `worker.py` | Background thread that dequeues jobs and executes them via the engine; graceful shutdown handling |
 | `queue_manager.py` | Abstract job-queue interface (`JobStatus` constants, enqueue/dequeue/status contract) |
 | `queue_backends/` | Concrete implementations of that interface — SQLite (default) and Redis |

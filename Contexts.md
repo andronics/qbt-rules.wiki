@@ -60,6 +60,8 @@ qbt-rules --context weekly-cleanup --client-server-url http://localhost:5000 --c
 docker exec qbt-rules qbt-rules --context weekly-cleanup --wait
 ```
 
+See [HTTP API Reference](HTTP-API-Reference) for every endpoint (job status, cancellation, health, stats), not just `/api/execute`.
+
 ### Common Context Naming Conventions
 
 There's no required naming scheme, but these conventions cover most real setups and match the examples used throughout this wiki:
