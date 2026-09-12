@@ -1,66 +1,25 @@
 
 ### Execution Flow
 
+```mermaid
+flowchart TD
+    A(["Job submitted<br/>context = X"]) --> B["Load torrent(s)<br/>all torrents, or one via hash=%I"]
+    B --> C["Load rules.yml<br/>expand $ref / substitute vars<br/>rules run in file order"]
+    C --> D[["For each rule"]]
+    D --> E{"enabled?"}
+    E -- no --> D
+    E -- yes --> F{"context matches?"}
+    F -- no --> D
+    F -- yes --> G[["For each torrent"]]
+    G --> H{"conditions match?<br/>all / any / none"}
+    H -- no --> G
+    H -- yes --> I["Execute actions"]
+    I --> J{"stop_on_match?"}
+    J -- yes --> K["Skip remaining rules<br/>for this torrent"]
+    J -- no --> G
 ```
-┌─────────────────────────────────────────┐
-│ Job Submitted (context=X)               │
-│ manual / cron sweep / webhook / etc.    │
-└────────────────┬────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────┐
-│ Load Torrent(s)                         │
-│ • All torrents (no hash param)          │
-│ • Single torrent (webhooks, &hash=%I)   │
-└────────────────┬────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────┐
-│ Load Rules (config/rules.yml)           │
-│ Expand $ref / substitute ${vars.x}      │
-│ Rules execute in file order             │
-└────────────────┬────────────────────────┘
-                 │
-    ┌────────────┴────────────┐
-    │ For Each Rule:          │
-    │ 1. Check if enabled     │
-    │ 2. Check context match  │
-    └────────────┬────────────┘
-                 │
-    ┌────────────▼────────────┐
-    │ For Each Torrent:       │
-    └────────────┬────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────┐
-│ Evaluate Conditions                     │
-│ 1. Check "all" group (AND)              │
-│ 2. Check "any" group (OR)               │
-│ 3. Check "none" group (NOT)             │
-│ All groups must pass                    │
-└────────────────┬────────────────────────┘
-                 │
-        ┌────────┴────────┐
-        │   Matched?      │
-        └────────┬────────┘
-          Yes ◄──┴──► No
-           │          │
-           ▼          ▼
-    ┌──────────┐   Continue
-    │ Execute  │   to next
-    │ Actions  │   torrent
-    └─────┬────┘
-          │
-          ▼
-    ┌───────────────┐
-    │ stop_on_match │
-    │   = true?     │
-    └───────┬───────┘
-    Yes     │  No
-    Skip    │  Continue
-    this    │  rules for
-    torrent │ this torrent
-```
+
+**Shapes:** `([ ])` start · `[[ ]]` repeats over a set (rules, then torrents within each rule) · `{ }` decision · `[ ]` plain step.
 
 **Reference Resolution:** If `rules.yml` has a `refs:` block, every rule's `conditions:`/`actions:` is expanded before evaluation — `$ref: conditions.name`/`$ref: actions.name` are replaced with the structure they point to, and `${vars.x}` placeholders are substituted with their values. This happens once per rule, per job, before that rule is checked against any torrent. See [Reusable References](Reusable-References) for the full mechanics.
 
