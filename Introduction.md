@@ -3,6 +3,27 @@
 
 qbt-rules is a **client-server automation engine** for qBittorrent. A small HTTP server (backed by a persistent SQLite or Redis job queue and a background worker) evaluates declarative YAML rules against your torrents and executes actions — categorize, tag, pause, resume, delete, throttle — with no manual intervention once configured.
 
+A rule is just a condition and a list of actions:
+
+```yaml
+- name: "Clean up well-seeded torrents"
+  context: weekly-cleanup
+  conditions:
+    all:
+      - field: info.ratio
+        operator: ">="
+        value: 2.0
+      - field: info.category
+        operator: "!="
+        value: "keep"
+  actions:
+    - type: delete_torrent
+      params:
+        keep_files: true
+```
+
+See [Quick Start](Quick-Start) to get this running.
+
 ### Why Use This?
 
 **Save Time & Effort:**
