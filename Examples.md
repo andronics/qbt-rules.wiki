@@ -574,6 +574,67 @@ This section provides real-world rule examples organised by common use cases.
 # Matches: ratio >= 2.0 AND NOT (important category OR must-seed tag)
 ```
 
+### 9.8 Advanced Field Usage
+
+`peers.*` and `webseeds.*` are the two least-used collection fields — one API call per torrent, same as `trackers.*`/`files.*`, so put cheap `info.*` checks first to avoid paying that cost on torrents that were never going to match anyway. See [Available Fields](Available-Fields#peer-collection) for the full field list.
+
+```yaml
+# Force-start and prioritize torrents whose P2P swarm has gone quiet,
+# but which can still make progress via an HTTP web seed
+- name: "Fall back to web seed when the swarm is dead"
+  enabled: true
+  context: hourly
+  conditions:
+    all:
+      - field: info.state
+        operator: in
+        value: [stalledDL, downloading]
+      - none:  # No connected peer is currently seeding
+          - field: peers.progress
+            operator: "=="
+            value: 1.0
+      - field: webseeds.url
+        operator: contains
+        value: ""  # At least one web seed configured
+  actions:
+    - type: force_start
+    - type: add_tag
+      params:
+        tags: ["webseed-fallback"]
+# Matches: stalled/downloading AND no seeding peer AND has a web seed
+```
+
+```yaml
+# Flag torrents with a genuinely dead swarm (no peers, no web seed
+# fallback either) for manual review rather than auto-deleting
+- name: "Flag dead-swarm torrents for review"
+  enabled: true
+  context: nightly
+  conditions:
+    all:
+      - field: info.state
+        operator: "=="
+        value: stalledDL
+      - field: info.added_on
+        operator: older_than
+        value: "3 days"
+      - none:
+          - field: peers.ip
+            operator: matches
+            value: '.*'
+      - none:
+          - field: webseeds.url
+            operator: contains
+            value: ""
+  actions:
+    - type: add_tag
+      params:
+        tags: ["dead-swarm", "needs-review"]
+# Matches: stalled 3+ days AND zero connected peers AND zero web seeds
+# (deliberately doesn't auto-delete — a human should confirm before
+# giving up on a torrent that might just need a fresh magnet re-add)
+```
+
 ### Scheduled Maintenance Examples
 
 **Note:** Scheduling is controlled by cron (or a systemd timer), not by rules — the schedule submits a job with `context=scheduled` to the running server; see [Contexts](Contexts) for the full submission options.

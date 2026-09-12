@@ -208,6 +208,55 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
   value: 5368709120  # > 5GB
 ```
 
+### Peer Collection
+
+**One API call per torrent (cached after first use)** — sourced from `/sync/torrentPeers`
+
+**Collection:** Returns list of currently connected peers. Positive operators check if **ANY** peer matches; negation operators (`!=`/`not_in`/`not_contains`) check if **ALL** peers satisfy the negation. An empty list (no connected peers) fails every positive check.
+
+| Field | Type | Description | Example Values |
+|-------|------|-------------|----------------|
+| `peers.id` | string | Peer identifier (`ip:port`), added by qbt-rules for uniqueness | `"203.0.113.4:51413"` |
+| `peers.ip` | string | Peer's IP address | `"203.0.113.4"` |
+| `peers.port` | integer | Peer's port | `51413` |
+| `peers.client` | string | Peer's reported client name/version | `"qBittorrent/4.6.0"`, `"Transmission/4.0"` |
+| `peers.progress` | float | Peer's download progress (0.0–1.0; `1.0` = seed) | `1.0`, `0.42` |
+| `peers.dl_speed` | integer | Download speed from this peer (bytes/s) | `524288` |
+| `peers.up_speed` | integer | Upload speed to this peer (bytes/s) | `131072` |
+| `peers.country` | string | Peer's country name | `"United States"` |
+| `peers.connection` | string | Connection type | `"BT"`, `"uTP"`, `"Web"` |
+
+**Collection Behavior:**
+
+```yaml
+# Returns TRUE if ANY connected peer is a seed (has 100% of the torrent)
+- field: peers.progress
+  operator: "=="
+  value: 1.0
+```
+
+```yaml
+# Returns TRUE only if NO connected peer is a seed — wrap a positive
+# check in `none:` rather than trying a numeric not_contains
+conditions:
+  none:
+    - field: peers.progress
+      operator: "=="
+      value: 1.0
+```
+
+**Common Use Cases:**
+
+```yaml
+# Detect a torrent with no connected peers at all
+# (an empty peers.* collection fails every positive check automatically)
+- field: peers.ip
+  operator: matches
+  value: '.*'
+```
+
+**Tip:** If you only need a peer/seed *count* rather than per-peer detail (client, progress, country...), `properties.seeds` and `properties.peers` give you that as plain integers for the cost of the same one API call — no need to fetch and iterate the full peer list.
+
 ### Extended Properties
 
 **One API call per torrent (cached after first use)**
@@ -249,6 +298,36 @@ Contains extended metadata not available in `info.*`.
 | `properties.up_speed` | integer | Current upload speed |
 
 **Note:** Most data overlaps with `info.*`. Use `properties.*` only when you need fields not available in `info.*`.
+
+### Web Seed Collection
+
+**One API call per torrent (cached after first use)** — sourced from `/torrents/webseeds`
+
+**Collection:** Returns list of HTTP/FTP web seed sources configured on the torrent (a BEP 19 feature — not every torrent has any). Most torrents have zero web seeds, so this list is often empty.
+
+| Field | Type | Description | Example Values |
+|-------|------|-------------|----------------|
+| `webseeds.url` | string | Web seed source URL | `"https://example.com/files/movie.mkv"` |
+
+**Collection Behavior:**
+
+```yaml
+# Returns TRUE if the torrent has at least one web seed at all
+# (an empty webseeds.* collection fails every positive check automatically,
+# so checking for *any* value works as an existence check)
+- field: webseeds.url
+  operator: contains
+  value: ""
+```
+
+**Common Use Cases:**
+
+```yaml
+# Identify torrents backed by a specific web seed host
+- field: webseeds.url
+  operator: contains
+  value: "example.com"
+```
 
 ### Global Transfer Info
 
