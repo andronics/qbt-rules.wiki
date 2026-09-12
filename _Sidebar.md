@@ -17,6 +17,9 @@
 - [Available Fields](Available-Fields)
 - [Reusable References](Reusable-References)
 
+### 🔒 Security
+- [Security](Security)
+
 ### 🔧 Configuration
 - [In-Depth Configuration](In‐Depth-Configuration)
 - [Examples](Examples)
@@ -26,8 +29,12 @@
 - [FAQ](Frequently-Asked-Questions)
 - [Troubleshooting](Troubleshooting)
 
-### 🤝 Contributing
+### 🧑‍💻 For Developers
 - [Contributing](Contributing)
+- [Architecture Internals](Architecture-Internals)
+- [Extending the Engine](Extending-the-Engine)
+- [Testing Guide](Testing-Guide)
+- [Release Process](Release-Process)
 - [License](License)
 
 ---

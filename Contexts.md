@@ -87,7 +87,7 @@ curl -X POST "http://qbt-rules:5000/api/execute?context=download-finished&hash=%
 
 When `&hash=%I` is included, only that single torrent is evaluated against the rules — the job doesn't process your entire library.
 
-**Important lesson learned in production:** if a torrent is added by magnet link, its file list isn't known yet at the exact instant the `torrent-imported` webhook fires (qBittorrent hasn't fetched the metadata from peers/DHT). Any rule that inspects `files.*` (e.g. blocking specific file types) can get a false negative if it's *only* allowed to run in that context. For security-sensitive rules that depend on file contents, either **omit `context:` entirely** so the rule re-evaluates on every trigger (including the recurring cron sweep, which will catch it later once the file list is known), or explicitly list every context that could plausibly re-check it (`context: [torrent-imported, download-finished]`).
+**Important:** rules that inspect `files.*` — like the content-safety filters in [Security](Security#known-limitation-magnet-link-metadata-timing) — can silently miss magnet-link torrents if they're only allowed to run in the `torrent-imported` context, since the file list isn't known yet at that instant. See that page for why, and how to design around it.
 
 ### Scheduled/Recurring Contexts
 

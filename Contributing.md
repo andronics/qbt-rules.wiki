@@ -11,6 +11,7 @@ We welcome contributions to qbt-rules!
    ```bash
    pip install -e .
    ```
+   New to the codebase? [Architecture Internals](Architecture-Internals) maps out which module does what before you start digging through source.
 4. **Make your changes** with clear commit messages:
    ```bash
    git commit -m "feat: Add custom operator for field comparison"
@@ -35,14 +36,14 @@ We welcome contributions to qbt-rules!
 
 ### Testing
 
-Before submitting PR:
+Before submitting a PR:
 
 ```bash
 # Run test suite
 pytest
 
-# Test with coverage
-pytest --cov=qbt_rules --cov-report=term-missing
+# Skip slow/Redis-dependent tests for a fast local loop
+pytest -m "not slow and not redis"
 
 # Test imports
 python -c "from qbt_rules.api import QBittorrentAPI"
@@ -55,13 +56,17 @@ qbt-rules --validate --config-dir config
 qbt-rules --dry-run --config-dir config
 ```
 
+See [Testing Guide](Testing-Guide) for the full test layout, coverage reporting, and what's expected when you add a new operator, action, or queue backend.
+
 ### Reporting Issues
 
-When reporting bugs, include:
+For a **security vulnerability** in the engine, server, or API, don't open a public issue — see [Security](Security#reporting-a-vulnerability) for the private reporting path.
+
+For everything else, when reporting bugs, include:
 
 1. **Environment details:**
-   - Python version
    - qBittorrent version
+   - Deployment method (Docker tag/image)
    - Operating system
 
 2. **Configuration:**
@@ -71,6 +76,6 @@ When reporting bugs, include:
 3. **Error output:**
    - Full error message
    - Traceback if applicable
-   - Logs with `--trace` flag
+   - Logs with `--trace` flag (scrub tracker URLs and credentials first — see [Security](Security#log-hygiene))
 
 4. **Steps to reproduce**
