@@ -231,7 +231,7 @@ This section provides real-world rule examples organised by common use cases.
         value: ["uploading", "pausedUP", "stalledUP"]
       - field: info.completion_on
         operator: older_than
-        value: 2592000  # 30 days
+        value: "30 days"
       - field: info.ratio
         operator: ">="
         value: 1.0
@@ -254,7 +254,7 @@ This section provides real-world rule examples organised by common use cases.
         value: "stalledDL"
       - field: info.added_on
         operator: older_than
-        value: 604800  # 7 days
+        value: "7 days"
   actions:
     - type: delete_torrent
       params:
@@ -332,7 +332,7 @@ This section provides real-world rule examples organised by common use cases.
     all:
       - field: info.completion_on
         operator: older_than
-        value: 1209600  # 14 days
+        value: "14 days"
       - field: info.ratio
         operator: ">="
         value: 1.5
@@ -372,7 +372,7 @@ This section provides real-world rule examples organised by common use cases.
         value: "error"
       - field: info.added_on
         operator: older_than
-        value: 259200  # 3 days
+        value: "3 days"
   actions:
     - type: delete_torrent
       params:
@@ -418,7 +418,7 @@ This section provides real-world rule examples organised by common use cases.
         value: 102400  # < 100 KB/s (bytes)
       - field: info.added_on
         operator: newer_than
-        value: 86400  # < 1 day old (seconds)
+        value: "24 hours"  # < 1 day old
     none:
       - field: info.category
         operator: "=="
@@ -448,7 +448,7 @@ This section provides real-world rule examples organised by common use cases.
       - all:
           - field: info.completion_on
             operator: older_than
-            value: 2592000  # 30 days
+            value: "30 days"
           - field: info.ratio
             operator: ">="
             value: 1.0
@@ -662,7 +662,7 @@ This section provides real-world rule examples organised by common use cases.
         value: 2.0
       - field: info.completion_on
         operator: older_than
-        value: 604800  # 7 days
+        value: "7 days"
   actions:
     - type: delete_torrent
       params:

@@ -27,7 +27,7 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 |-------|------|-------------|----------------|
 | `info.hash` | string | Torrent info hash (40-char hex) | `"8c9a6e4f3b2d1a..."` |
 | `info.name` | string | Torrent name | `"Movie.2160p.BluRay"` |
-| `info.state` | string | Current state | `downloading`, `uploading`, `stalledUP`, `stalledDL`, `pausedUP`, `pausedDL`, `queuedUP`, `queuedDL`, `checkingUP`, `checkingDL`, `error`, `missingFiles`, `metaDL` |
+| `info.state` | string | Current state — see full value list below | `downloading`, `stalledUP` |
 | `info.category` | string | Category name | `"movies"`, `""` (empty) |
 | `info.tags` | string† | Comma-separated tags | `"hd,private"`, `""` |
 | `info.size` | integer | Total size in bytes | `1073741824` (1 GB) |
@@ -55,6 +55,30 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.force_start` | boolean | Force start enabled | `true`, `false` |
 
 † Despite the type, `info.tags` is parsed into a **list**, so it follows collection ANY/ALL rules, not string rules. `info.tags == ""` never matches — use `operator: not_contains, value: ""` to check for no tags.
+
+**`info.state` values:**
+
+| State | Meaning |
+|-------|---------|
+| `error` | Torrent has an error |
+| `missingFiles` | Files missing on disk |
+| `uploading` | Actively seeding |
+| `pausedUP` | Paused, download complete |
+| `queuedUP` | Queued to seed |
+| `stalledUP` | Seeding, no upload activity |
+| `checkingUP` | Verifying files, download complete |
+| `forcedUP` | Force-seeding, bypassing queue |
+| `allocating` | Allocating disk space |
+| `downloading` | Actively downloading |
+| `metaDL` | Fetching magnet metadata |
+| `pausedDL` | Paused, download incomplete |
+| `queuedDL` | Queued to download |
+| `stalledDL` | Downloading, no peers/progress |
+| `checkingDL` | Verifying files, download incomplete |
+| `forcedDL` | Force-downloading, bypassing queue |
+| `checkingResumeData` | Checking resume data on startup |
+| `moving` | Moving files to a new location |
+| `unknown` | State not recognized |
 
 **Common Use Cases:**
 

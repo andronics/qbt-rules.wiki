@@ -454,7 +454,7 @@ conditions:
 | `!=`, `not_in`, `not_contains` | Returns `true` |
 | All others | Returns `false` |
 
-**Collection Field Behavior:**
+#### Collection Field Behavior
 
 For collection fields (`trackers.*`, `files.*`, `peers.*`, `webseeds.*`):
 - **Positive operators** (`==`, `contains`, `in`, `matches`, `>`, `<`, ...) check if **ANY item** in the collection matches — returns `true` if at least one item matches.

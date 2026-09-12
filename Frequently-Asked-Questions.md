@@ -100,7 +100,7 @@ A: In a Docker deployment, mount a host directory to `/config` in the container 
 - `/config/config.yml` - Connection, server, queue, and global settings
 - `/config/rules.yml` - Your automation rules
 
-If those files don't exist yet, default versions are copied in automatically on first start. You can point the container at a different internal path with `--config-dir`, though most deployments never need to.
+If those files don't exist yet, default versions are copied in automatically on first start. You can point the container at a different internal path with `--config-dir`, though most deployments never need to. See [In-Depth Configuration](In‐Depth-Configuration) for the full `config.yml`/`rules.yml` schema.
 
 #### Q: How do I use environment variables in config files?
 
@@ -118,7 +118,7 @@ QBT_RULES_QBITTORRENT_USERNAME=admin
 QBT_RULES_QBITTORRENT_PASSWORD=your_password
 ```
 
-Any of those variables also has a `_FILE`-suffixed counterpart (e.g. `QBT_RULES_QBITTORRENT_PASSWORD_FILE=/run/secrets/qbt_password`) that reads the value from a file instead — the standard pattern for Docker/Compose secrets. See [Advanced Topics](Advanced-Topics) for the full credential-management guidance.
+Any of those variables also has a `_FILE`-suffixed counterpart (e.g. `QBT_RULES_QBITTORRENT_PASSWORD_FILE=/run/secrets/qbt_password`) that reads the value from a file instead — the standard pattern for Docker/Compose secrets. See [In-Depth Configuration](In‐Depth-Configuration) for the complete `QBT_RULES_*` variable table, and [Security](Security#credential-management) for why the `_FILE` form is preferred.
 
 #### Q: Can I have multiple rule files?
 
@@ -136,7 +136,7 @@ A: Currently, the system loads a single rules file. However, you can organize ru
 
 #### Q: What happens if qBittorrent is unreachable?
 
-A: The job fails and the error is recorded in that job's status — check it with `--job-status <id>` or `--list-jobs`. For scheduled context jobs submitted via cron, make sure whatever submits them (curl, or the CLI client) logs or alerts on a non-2xx/failed response.
+A: The job fails and the error is recorded in that job's status — check it with `--job-status <id>` or `--list-jobs`. For scheduled context jobs submitted via cron, make sure whatever submits them (curl, or the CLI client) logs or alerts on a non-2xx/failed response. See [Troubleshooting](Troubleshooting#issue-connection-refused-to-qbittorrent) if the connection is failing consistently rather than intermittently.
 
 #### Q: How do I enable trace logging?
 
@@ -146,7 +146,7 @@ A: Use the `--trace` flag when submitting a job via the CLI client:
 docker exec qbt-rules qbt-rules --dry-run --context manual --trace --wait
 ```
 
-This logs all API calls, field accesses, and condition evaluations. You can also set `logging.trace_mode: true` (or `QBT_RULES_LOG_TRACE_MODE=true`) in `config.yml` to trace every job by default.
+This logs all API calls, field accesses, and condition evaluations. You can also set `logging.trace_mode: true` (or `QBT_RULES_LOG_TRACE_MODE=true`) in `config.yml` to trace every job by default. Trace output can include tracker URLs and tag contents — see [Security](Security#log-hygiene) before sharing a trace log with anyone.
 
 ### Field & Condition Questions
 
@@ -159,35 +159,24 @@ A: See the [Available Fields](Available-Fields) page for complete tables. You ca
 
 #### Q: What's the difference between `info.size` and `info.total_size`?
 
-A:
-- `info.size` - Total size of the torrent (all files)
-- `info.total_size` - Same as `info.size` (alias in qBittorrent API)
+A: They're **not** aliases — they diverge whenever you've deselected files in a multi-file torrent:
+- `info.size` - Size of only the files currently *selected* for download
+- `info.total_size` - Size of *every* file in the torrent, selected or not
 
-Both return the same value in bytes.
+For a fully-selected torrent they're equal. If you're matching on total content size regardless of what's selected, use `info.total_size`.
 
 #### Q: Why is my `files.*` condition not working?
 
-A: `files.*` is a **collection field** - it returns a list. For positive operators (`==`, `contains`, `in`, `matches`, ...), the condition matches if **ANY** item in the list matches:
+A: `files.*` is a **collection field** — it returns a list, so an ordinary positive operator matches if **ANY** file matches, not all of them:
 
 ```yaml
-# This checks if ANY file name contains "sample"
+# This checks if ANY file name contains "sample" — not every file
 - field: files.name
   operator: contains
   value: "sample"
 ```
 
-**Negation operators (`!=`, `not_in`, `not_contains`) are the exception** — they require **ALL** items to satisfy the check, not just one. This is intentional: for a torrent with files `["movie.mkv", "sample.mkv"]`, `not_contains: "sample"` should be `False` (a sample file *is* present), which only holds if every item independently avoids matching. If negation used ANY-match here, almost any multi-item collection would trivially satisfy it and the check would be useless.
-
-If you need to check that ALL files satisfy a positive condition, use a `none` condition with the inverse:
-
-```yaml
-# This ensures NO file is larger than 1GB
-conditions:
-  none:
-    - field: files.size
-      operator: ">"
-      value: 1073741824
-```
+If you want "NO file matches," use `not_contains`/`not_in`/`!=` (checks **ALL** items, not the same ANY-match as above) or wrap a positive check in a `none:` block. See [Conditions](Conditions#collection-field-behavior) for the full ANY/ALL rules and why they differ.
 
 #### Q: How do I check if a torrent has NO tags?
 
@@ -215,35 +204,25 @@ Use `(?i)` for case-insensitive matching.
 
 #### Q: How do `older_than` and `newer_than` work?
 
-A: These operators compare Unix timestamps against a relative time in seconds:
+A: They compare a Unix timestamp field against a **human-readable duration string** — not a raw number of seconds, despite `info.added_on`/`info.completion_on` themselves being timestamps:
 
 ```yaml
 # Torrents added more than 7 days ago
 - field: info.added_on
   operator: older_than
-  value: 604800  # 7 days in seconds
+  value: "7 days"
 
 # Torrents completed less than 24 hours ago
 - field: info.completion_on
   operator: newer_than
-  value: 86400  # 24 hours in seconds
+  value: "24 hours"
 ```
+
+**A bare number silently breaks this** — `value: 604800` gets stringified to `"604800"`, which has no recognizable unit, so it parses as `0` and the condition becomes "older than 0 seconds" (true for almost every torrent). Always quote a unit: `"7 days"`, `"12 hours"`, `"30 minutes"`.
 
 #### Q: What does `info.state` return?
 
-A: The current state string, one of:
-- `downloading` - Actively downloading
-- `uploading` - Actively seeding
-- `pausedDL` - Paused while incomplete
-- `pausedUP` - Paused after completion
-- `stalledDL` - No download progress
-- `stalledUP` - No upload activity
-- `checkingUP` - Checking files after completion
-- `checkingDL` - Checking files while incomplete
-- `error` - Torrent has errors
-- `missingFiles` - Files missing on disk
-- `forcedUP` - Force seeding
-- `forcedDL` - Force downloading
+A: A string with one of 19 possible values (`downloading`, `stalledUP`, `error`, `metaDL`, and so on) — see [Available Fields](Available-Fields#core-torrent-data) for the complete, authoritative list rather than a second copy here that can drift out of sync.
 
 ### Context Questions
 
@@ -252,15 +231,10 @@ A: The current state string, one of:
 A: qbt-rules doesn't schedule anything itself — you control the schedule with cron, a systemd timer, or a sidecar container, and it submits a job to the server via the HTTP API or CLI client:
 
 ```bash
-# Every hour
-0 * * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=hourly"
-
-# Every day at 3 AM
 0 3 * * * curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=nightly"
-
-# Every Monday at 9 AM
-0 9 * * 1 curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://qbt-rules:5000/api/execute?context=weekly"
 ```
+
+See [Contexts](Contexts#scheduledrecurring-contexts) for the cron and systemd-timer versions side by side.
 
 #### Q: Can I test scheduled rules without waiting?
 
@@ -274,20 +248,13 @@ This evaluates every rule whose `context:` matches (or that has no `context:` at
 
 #### Q: How do webhooks work?
 
-A: Configure qBittorrent to call the server's HTTP API when torrents are added or completed:
+A: qBittorrent's "Run external program" hooks (Tools → Options → Downloads) call the server's HTTP API directly, passing the torrent's hash so only that one torrent gets evaluated:
 
-1. Open qBittorrent → Tools → Options → Downloads
-2. Set "Run external program on torrent added":
 ```bash
 curl -X POST "http://qbt-rules:5000/api/execute?context=torrent-imported&hash=%I&key=YOUR_API_KEY"
 ```
 
-3. Set "Run external program on torrent completion":
-```bash
-curl -X POST "http://qbt-rules:5000/api/execute?context=download-finished&hash=%I&key=YOUR_API_KEY"
-```
-
-4. Rules with `context: torrent-imported` or `context: download-finished` (a rule-level field, a sibling of `conditions:`/`actions:` — not nested inside `conditions:`) will be evaluated for that specific torrent.
+See [Contexts](Contexts#wiring-up-qbittorrent-webhooks) for the full wiring steps (added *and* completed events) — and importantly, why a `files.*`-checking rule that's *only* allowed to run in `torrent-imported` can miss magnet-link torrents (see [Security](Security#known-limitation-magnet-link-metadata-timing)).
 
 #### Q: Can I filter which torrents a rule processes?
 
@@ -404,92 +371,29 @@ A: Yes — `increase_priority`, `decrease_priority`, `set_top_priority`, and `se
 
 #### Q: How many API calls does the system make?
 
-A: The system optimizes API calls through per-job caching:
+A: One call for the initial torrent list, then one additional call **per torrent** for each non-`info.*` field category a rule actually accesses (`trackers.*`, `files.*`, `properties.*`, `peers.*`, `webseeds.*`) — see the [Available Fields](Available-Fields#field-categories-overview) overview table for the full per-category cost breakdown.
 
-**Per-Job API Calls:**
-1. Initial torrent list fetch (1 call)
-2. Per-torrent metadata fetches (only if fields accessed):
-   - `trackers.*` → `/api/v2/torrents/trackers` (1 call per torrent)
-   - `files.*` → `/api/v2/torrents/files` (1 call per torrent)
-   - `properties.*` → `/api/v2/torrents/properties` (1 call per torrent)
-   - `peers.*` → `/api/v2/sync/torrentPeers` (1 call per torrent)
-   - `webseeds.*` → `/api/v2/torrents/webseeds` (1 call per torrent)
-
-**Example:** If you have 100 torrents and rules only check `info.*` fields, that's **1 API call total**. If rules also check `trackers.url`, that's **1 + 100 = 101 calls**.
+**Example:** 100 torrents, rules that only check `info.*` fields: **1 call total**. Add a `trackers.url` check: **1 + 100 = 101 calls**.
 
 #### Q: How can I reduce API calls?
 
-A: Optimize your rules:
-
-1. **Check `info.category`/`info.state` early in an `all:` block** — there's no separate pre-fetch filter, but `info.*` fields cost nothing extra (already loaded with the initial torrent list), so putting them first means any expensive `trackers.*`/`files.*`/`peers.*` checks later in the same `all:` never even run for torrents that don't match:
-```yaml
-conditions:
-  all:
-    - field: info.category
-      operator: "=="
-      value: "Movies"
-    # Expensive fields below only evaluated for torrents that passed the check above
-```
-
-2. **Avoid expensive fields** if possible:
-   - `info.*` - Free (included in main list)
-   - `trackers.*`, `files.*`, `properties.*` - Expensive (1 call per torrent)
-
-3. **Use `stop_on_match: true`** to prevent redundant rule evaluation:
-```yaml
-- name: "First matching rule"
-  stop_on_match: true
-```
+A: Put cheap `info.*` checks first in each `all:` block — `all()` evaluation short-circuits, so an expensive `trackers.*`/`files.*`/`peers.*` check later in the same list never runs for a torrent that already failed an earlier check. See [Advanced Topics](Advanced-Topics#performance-optimization) for the full pattern, including field reuse and `stop_on_match` guidance.
 
 #### Q: Can I run this on a system with 10,000+ torrents?
 
-A: Yes, but optimize carefully:
-
-1. Put a cheap `info.state` (or other `info.*`) check first in each rule's `all:` block, so expensive fields never get evaluated for torrents that don't match:
-```yaml
-conditions:
-  all:
-    - field: info.state
-      operator: "=="
-      value: "downloading"
-    # anything expensive below only runs for torrents still in the running
-```
-
-2. Avoid expensive fields in high-frequency rules
-
-3. Run scheduled context jobs less frequently (every 6-12 hours instead of hourly)
-
-4. Increase `server.workers` in `config.yml` if jobs are queuing up faster than they're being processed
+A: Yes — the engine evaluates torrents one at a time rather than loading everything into memory at once, so memory use stays flat regardless of library size. The same cheap-first ordering from the previous question is what keeps it fast; see [Advanced Topics](Advanced-Topics#large-libraries) for the rest of the levers (webhook scoping, worker count) if a sweep is still slow.
 
 #### Q: How long does execution take?
 
-A: Depends on:
-- Number of torrents
-- Number of rules
-- Fields accessed
-- Network latency to qBittorrent
-
-**Typical performance:**
-- 100 torrents, simple rules (info.* only): **< 1 second**
-- 100 torrents, complex rules (all fields): **5-10 seconds**
-- 1000 torrents, simple rules: **2-5 seconds**
-- 1000 torrents, complex rules: **30-60 seconds**
-
-Use `--trace` to see timing breakdowns.
+A: There's no fixed number — it depends on torrent count, how many rules touch expensive fields (`trackers.*`/`files.*`/`peers.*`/`webseeds.*`, each an API call per torrent), and network latency to qBittorrent. Rules that only touch `info.*` are effectively instant regardless of library size, since that data is already loaded; anything checking expensive fields scales roughly linearly with the number of torrents that reach that check. Use `--trace` to see actual timing for your own setup rather than relying on a generic benchmark that won't reflect your rule set or hardware.
 
 ### Error & Troubleshooting Questions
 
 #### Q: I'm getting `401 Unauthorized` errors
 
-A: Check your credentials — either in `config/config.yml`:
+A: An HTTP `401` from qbt-rules' own API is **always** a `server.api_key` mismatch — the server checks the key before touching qBittorrent at all. Confirm the `key=`/`X-API-KEY` value you're sending matches `QBT_RULES_SERVER_API_KEY` (or its `_FILE` equivalent).
 
-```yaml
-qbittorrent:
-  username: "admin"
-  password: "your_password"
-```
-
-or via `QBT_RULES_QBITTORRENT_USERNAME`/`QBT_RULES_QBITTORRENT_PASSWORD` environment variables, which take priority over the config file. Also verify qBittorrent Web UI authentication is enabled, and that the API key you're passing to `/api/execute` matches `QBT_RULES_SERVER_API_KEY`.
+A *wrong qBittorrent password* is a different failure entirely — it doesn't produce an HTTP 401 to you, since it happens later, inside the worker, while the job is running. The job just fails; check `--job-status <id>` for an authentication error, and verify `QBT_RULES_QBITTORRENT_USERNAME`/`QBT_RULES_QBITTORRENT_PASSWORD` (or `config.yml`'s `qbittorrent:` block) against what qBittorrent's Web UI actually expects.
 
 #### Q: Rules aren't matching torrents I expect
 
@@ -569,39 +473,7 @@ The container runs the HTTP server and worker continuously — there's no cron l
 
 #### Q: How do I deploy scheduled jobs with systemd?
 
-A: The qbt-rules server itself runs continuously inside its container — systemd here is only for triggering a job submission on a schedule, not for running the engine itself:
-
-**`/etc/systemd/system/qbt-rules-cron.service`:**
-```ini
-[Unit]
-Description=Submit qbt-rules scheduled job
-After=network.target
-
-[Service]
-Type=oneshot
-EnvironmentFile=/etc/qbt-rules-cron.env
-ExecStart=/bin/sh -c 'curl -s -X POST -H "X-API-KEY: $QBT_RULES_API_KEY" "http://localhost:5000/api/execute?context=nightly"'
-```
-(`/etc/qbt-rules-cron.env` contains `QBT_RULES_API_KEY=your-secure-api-key-here`, readable only by root)
-
-**`/etc/systemd/system/qbt-rules-cron.timer`:**
-```ini
-[Unit]
-Description=Run qbt-rules nightly job submission
-
-[Timer]
-OnCalendar=daily
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-Enable and start:
-```bash
-sudo systemctl enable qbt-rules-cron.timer
-sudo systemctl start qbt-rules-cron.timer
-```
+A: The qbt-rules server itself runs continuously inside its container — a systemd timer on the host is only for triggering a job *submission* on a schedule, not for running the engine itself. See [Contexts](Contexts#scheduledrecurring-contexts) for a complete `.service`/`.timer` pair you can copy.
 
 #### Q: Can I run multiple instances?
 
@@ -609,25 +481,4 @@ A: You only need one qbt-rules server per qBittorrent instance — it's a persis
 
 #### Q: How do I integrate with Sonarr/Radarr?
 
-A: Configure qBittorrent webhooks to auto-categorize/tag torrents added by Sonarr/Radarr:
-
-1. In qBittorrent → Tools → Options → Downloads
-2. Set "Run external program on torrent added":
-```bash
-curl -X POST "http://qbt-rules:5000/api/execute?context=on_added&hash=%I&key=YOUR_API_KEY"
-```
-
-3. Create rules with `context: on_added` (a rule-level field) that match naming patterns:
-```yaml
-- name: "Auto-categorize Sonarr downloads"
-  context: on_added
-  conditions:
-    all:
-      - field: info.category
-        operator: "=="
-        value: "tv-sonarr"
-  actions:
-    - type: add_tag
-      params:
-        tags: ["sonarr", "tv"]
-```
+A: Same mechanism as any other webhook — configure qBittorrent's "Run external program on torrent added" to hit the HTTP API with a context, then write a rule matching whatever category/tag Sonarr or Radarr assigns. See [Advanced Topics](Advanced-Topics#integration-with-sonarrradarr) for the complete webhook command and rule example.
