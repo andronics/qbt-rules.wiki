@@ -1,5 +1,9 @@
 
+This page walks through what actually happens when a job runs — from the moment it's submitted to the moment actions land on a torrent — plus how conditions are evaluated and how field data is fetched and cached along the way.
+
 ### Execution Flow
+
+Every job is a nested loop: **for each enabled, context-matching rule, for each torrent, check the conditions and act if they match.** The diagram below traces that path end to end, including the reference-resolution step that expands any `$ref`/`${vars.x}` in a rule before it's evaluated.
 
 ```mermaid
 flowchart TD
