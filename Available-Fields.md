@@ -38,8 +38,6 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.uploaded` | integer | Uploaded bytes | `2147483648` |
 | `info.ratio` | float | Upload/download ratio | `2.0` |
 | `info.dl_limit` | integer | Download limit (bytes/s, -1=unlimited) | `1048576`, `-1` |
-
-† `info.tags` is documented by qBittorrent as a comma-separated string, but qbt-rules parses it into a **list** before evaluating conditions — so it follows collection-field ANY/ALL semantics (see above), not string semantics. `info.tags == ""` never matches (a list is never `==` a string); use `operator: not_contains, value: ""` to check for no tags — see the [FAQ](Frequently-Asked-Questions) for why.
 | `info.up_limit` | integer | Upload limit (bytes/s, -1=unlimited) | `524288`, `-1` |
 | `info.num_seeds` | integer | Connected seeds | `5` |
 | `info.num_leechs` | integer | Connected leeches | `2` |
@@ -55,6 +53,8 @@ qbt-rules provides access to 8 different API endpoint categories through dot not
 | `info.priority` | integer | Queue position (`-1` if qBittorrent's queueing feature is disabled; otherwise ascending, `1`=first to run) | `1`, `-1` |
 | `info.auto_tmm` | boolean | Automatic Torrent Management enabled | `true`, `false` |
 | `info.force_start` | boolean | Force start enabled | `true`, `false` |
+
+† Despite the type, `info.tags` is parsed into a **list**, so it follows collection ANY/ALL rules, not string rules. `info.tags == ""` never matches — use `operator: not_contains, value: ""` to check for no tags.
 
 **Common Use Cases:**
 
