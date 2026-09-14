@@ -22,9 +22,9 @@
 | **schedule** | *(list)* | list | `[]` | Internal cron entries (`cron`/`context` pairs) — see [Scheduling](Scheduling). List-structured, so it uses indexed `QBT_RULES_SCHEDULE_<N>_CRON`/`_<N>_CONTEXT` env vars rather than a single variable — see below |
 | **notifications** | `webhook_url` | string | *(unset)* | Default webhook URL for the [`notify`](Actions#notify) action when a rule omits `params.url` |
 | | `service` | string | `generic` | Default service (`discord`/`slack`/`ntfy`/`generic`) when a rule omits `params.service` |
-| **integrations** | `sonarr.url` | string | *(unset)* | Sonarr base URL, for the [`arr_blocklist_and_search`](Actions#arr_blocklist_and_search) action |
+| **integrations** | `sonarr.url` | string | *(unset)* | Sonarr base URL, for the [`arr_blocklist`](Actions#arr_blocklist) action |
 | | `sonarr.api_key` | string | *(unset)* | Sonarr API key |
-| | `radarr.url` | string | *(unset)* | Radarr base URL, for the [`arr_blocklist_and_search`](Actions#arr_blocklist_and_search) action |
+| | `radarr.url` | string | *(unset)* | Radarr base URL, for the [`arr_blocklist`](Actions#arr_blocklist) action |
 | | `radarr.api_key` | string | *(unset)* | Radarr API key |
 | **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
@@ -67,7 +67,7 @@ notifications:
   webhook_url: https://discord.com/api/webhooks/your-webhook-here
   service: discord
 
-# Optional -- see Actions#arr_blocklist_and_search
+# Optional -- see Actions#arr_blocklist
 integrations:
   sonarr:
     url: http://sonarr:8989
