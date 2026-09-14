@@ -25,6 +25,7 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 | `set_top_priority` | Move to the top of the download queue | No | None |
 | `set_bottom_priority` | Move to the bottom of the download queue | No | None |
 | `notify` | Send an outbound webhook notification | No | `service`, `url`, `message` (or `body`) |
+| `arr_blocklist_and_search` | Blocklist a bad download in Sonarr/Radarr and trigger a re-search | No | `service`, `remove_from_client` |
 
 **Idempotent Actions:**
 - **Yes**: Skipped if already in desired state (logged as "skipped")
@@ -786,6 +787,65 @@ actions:
 ```
 
 **Chaining after `delete_torrent`:** placing `notify` right after `delete_torrent` in the same rule's `actions:` list is safe and renders the correct (pre-deletion) torrent name — the engine's per-rule action loop keeps working from the same in-memory torrent snapshot even after the torrent stops existing in qBittorrent; only the *next* rule's iteration would skip it.
+
+### arr_blocklist_and_search
+
+**Description:** Blocklist a torrent's queue entry in Sonarr or Radarr and trigger a re-search — the automated version of manually clicking "blocklist and search" in the arr's UI when a download turns out to be bad (fake, wrong content, stalled indefinitely). Correlates the torrent to the arr's own download queue via `downloadId`, not category — this is a different mechanism from the category-based auto-tagging pattern in [Advanced Topics](Advanced-Topics#integration-with-sonarrradarr).
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `service` | string | **Yes** | — | `sonarr` or `radarr` |
+| `remove_from_client` | boolean | No | `false` | Whether the arr should also remove the download from qBittorrent. Defaults to `false` because this action is meant to run *after* `delete_torrent` already removed it — see the warning below |
+
+**Idempotent:** No (always makes the API calls; if the torrent isn't in the arr's queue anymore, it's a non-fatal skip — see below)
+
+**Requires configuration:** `integrations.sonarr.url`/`.api_key` and/or `integrations.radarr.url`/`.api_key` in `config.yml` — see [In-Depth Configuration](In‐Depth-Configuration). The action fails (logs an error, doesn't crash the rule) if the referenced service isn't configured.
+
+**Syntax:**
+
+```yaml
+actions:
+  - type: delete_torrent
+    params:
+      delete_files: true
+  - type: arr_blocklist_and_search
+    params:
+      service: sonarr
+```
+
+**⚠️ Ordering matters.** `remove_from_client` defaults to `false` because the expected pattern is `delete_torrent` first, `arr_blocklist_and_search` second — qBittorrent has already been cleaned up by the time this action runs. If you use this action **without** a preceding `delete_torrent`, override `remove_from_client: true`, or the download keeps running in qBittorrent even after Sonarr/Radarr blocklists it and starts a new search — you'll end up downloading the bad release again alongside the new one.
+
+**What "no match" means:** most torrents in your client aren't managed by an arr at all (manual downloads, other categories). If the torrent's hash isn't found in the arr's queue, this logs a warning and the action reports success — it's a skip, not an error, so it won't inflate your job's error count.
+
+**Season packs / multi-episode downloads:** a single torrent can produce multiple queue records in Sonarr (one per episode) sharing the same `downloadId`. This action collects all of them, blocklists every record, and triggers one combined search covering every affected episode — not just the first.
+
+**Example:**
+
+```yaml
+- name: "Replace failed downloads via Sonarr"
+  context: torrent-imported
+  conditions:
+    any:
+      - field: info.name
+        operator: contains
+        value: "SAMPLE"
+      - field: trackers.status
+        operator: "=="
+        value: 4  # tracker reports not registered / fake
+  actions:
+    - type: delete_torrent
+      params:
+        delete_files: true
+    - type: arr_blocklist_and_search
+      params:
+        service: sonarr
+    - type: notify
+      params:
+        service: discord
+        message: "Blocklisted and re-searching: {name}"
+```
 
 **Reduce Duplicate Notifications:** `notify` has no idempotency tracking — a rule re-evaluated across multiple contexts (`torrent-imported`, `download-finished`, a recurring sweep) fires again every time it still matches. If that's not what you want, pair it with `add_tag` plus a condition excluding already-tagged torrents:
 

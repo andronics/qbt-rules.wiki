@@ -38,7 +38,7 @@ export QBT_RULES_QBITTORRENT_PASSWORD_FILE="/run/secrets/qbt_password"
 
 Resolution order is CLI args → `_FILE` env var → direct env var → config file → default, so a secret always wins over whatever's left in `config.yml`. See [In-Depth Configuration](In‐Depth-Configuration) for the complete environment variable reference.
 
-This applies beyond qBittorrent credentials too — a Discord/Slack webhook URL (set via `notifications.webhook_url` for the [`notify`](Actions#notify) action) embeds a bearer token in the URL path itself, just as sensitive as a password. Use the `_FILE` variant for it in production, the same as `qbittorrent.password`.
+This applies beyond qBittorrent credentials too — a Discord/Slack webhook URL (set via `notifications.webhook_url` for the [`notify`](Actions#notify) action) embeds a bearer token in the URL path itself, just as sensitive as a password. Use the `_FILE` variant for it in production, the same as `qbittorrent.password`. The same goes for `integrations.sonarr.api_key`/`integrations.radarr.api_key` (used by the [`arr_blocklist_and_search`](Actions#arr_blocklist_and_search) action) — an arr API key grants full control over that instance's library and downloads, not just read access.
 
 If you do keep any credential in `config.yml` directly (not recommended), restrict the host file's permissions:
 

@@ -71,6 +71,8 @@ Credential management, network exposure, and content-safety rules have moved to 
 
 #### Integration with Sonarr/Radarr
 
+This section covers auto-*categorizing* torrents Sonarr/Radarr already added — a different capability from replacing a bad download. If a rule detects a torrent is bad (fake, wrong content, stalled) and you want Sonarr/Radarr to blocklist it and search for a replacement, use the [`arr_blocklist_and_search`](Actions#arr_blocklist_and_search) action instead — it correlates via the arr's own download queue, not category.
+
 **Scenario:** Auto-categorize torrents added by Sonarr/Radarr
 
 1. **Configure qBittorrent webhook:**
