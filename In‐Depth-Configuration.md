@@ -123,7 +123,7 @@ There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax i
 | `logging.trace_mode` | `QBT_RULES_LOG_TRACE_MODE` |
 | `logging.http_access` | `QBT_RULES_LOG_HTTP_ACCESS` |
 
-Every one of these follows a mechanical `QBT_RULES_<SECTION>_<FIELD>` naming convention, with a small set of intentional exceptions (kept as explicit aliases rather than the convention): `qbittorrent.user`/`.pass` are legacy names that still map to the same variables as `.username`/`.password`; the whole `logging.*` section uses `QBT_RULES_LOG_*` rather than `QBT_RULES_LOGGING_*`; and `engine.dry_run` has no section prefix at all (`QBT_RULES_DRY_RUN`).
+Every one of these follows a mechanical `QBT_RULES_<SECTION>_<FIELD>` naming convention, with two intentional exceptions: the whole `logging.*` section uses `QBT_RULES_LOG_*` rather than `QBT_RULES_LOGGING_*`; and `engine.dry_run` has no section prefix at all (`QBT_RULES_DRY_RUN`). (`qbittorrent.user`/`.pass` were undocumented legacy aliases for `.username`/`.password` in older versions — removed; `username`/`password` are the only accepted keys now.)
 
 **`schedule:` is the one section above that doesn't fit this table** — being a list rather than a single value, it uses **indexed** environment variables instead: `QBT_RULES_SCHEDULE_<N>_CRON` / `QBT_RULES_SCHEDULE_<N>_CONTEXT`, starting at `N=0` and counting up contiguously (enumeration stops at the first missing index). See [Scheduling](Scheduling) for the full pattern, including `_FILE` support and the "environment entirely replaces config.yml, not merged" precedence rule.
 

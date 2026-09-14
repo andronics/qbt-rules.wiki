@@ -316,7 +316,7 @@ actions:
       delete_files: false  # Remove from qBittorrent only, keep files on disk
 ```
 
-Omitting `params` entirely also deletes the files (`delete_files` defaults to `true`). This was `keep_files` before v0.6 — see [Actions](Actions#delete_torrent) for the deprecated alias and why the polarity is inverted, not just renamed.
+Omitting `params` entirely also deletes the files (`delete_files` defaults to `true`).
 
 #### Q: Can I set multiple tags at once?
 

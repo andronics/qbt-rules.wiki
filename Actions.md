@@ -221,7 +221,6 @@ actions:
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `delete_files` | boolean | No | `true` | Also delete the downloaded files from disk |
-| `keep_files` | boolean | *(deprecated)* | — | **Deprecated, removed in v0.7.0.** Inverse of `delete_files` — kept for backward compatibility only, emits a warning when used. If both are specified, `delete_files` wins. |
 
 **Idempotent:** No (deletes permanently)
 
@@ -240,8 +239,6 @@ actions:
     params:
       delete_files: false
 ```
-
-**Migrating from `keep_files`:** the parameter isn't just renamed — the polarity is inverted. `keep_files: true` becomes `delete_files: false`, and `keep_files: false` (or omitted) becomes `delete_files: true`. Getting this backwards silently reverses the rule's intent, so double-check every existing rule when migrating rather than a blind find-and-replace.
 
 **Use Cases:**
 - Remove old completed torrents
