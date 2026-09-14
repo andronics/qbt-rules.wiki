@@ -25,7 +25,18 @@ Each entry needs:
 
 Invalid entries (missing fields, an unparseable cron expression) fail server startup with a clear error rather than silently being skipped.
 
-**No environment variable override** — `schedule:` is a list, not a single value, so unlike most other config it can only be set in `config.yml` directly. It's also **not hot-reloaded**: unlike `rules.yml`, changes require a server restart to take effect (matching the rest of `config.yml`, which is only read once at startup).
+**Environment variable override** — since this is a list rather than a single value, it doesn't use a single `QBT_RULES_SCHEDULE_*` variable the way scalar config does. Instead, each entry is set via a pair of **indexed** variables, `QBT_RULES_SCHEDULE_<N>_CRON` and `QBT_RULES_SCHEDULE_<N>_CONTEXT` (each with the usual `_FILE` variant), starting at `N=0` and counting up contiguously — enumeration stops at the first missing index:
+
+```bash
+QBT_RULES_SCHEDULE_0_CRON="*/30 * * * *"
+QBT_RULES_SCHEDULE_0_CONTEXT=cron
+QBT_RULES_SCHEDULE_1_CRON="0 3 * * *"
+QBT_RULES_SCHEDULE_1_CONTEXT=nightly
+```
+
+If **any** `QBT_RULES_SCHEDULE_0_CRON` is set, the environment-defined schedule **entirely replaces** `config.yml`'s `schedule:` list — the two aren't merged, consistent with how every other field's environment variable overrides its `config.yml` value outright. Setting `_0_CRON` without a matching `_0_CONTEXT` (or vice versa) fails server startup with a clear error, same as a malformed `config.yml` entry.
+
+It's also **not hot-reloaded**: unlike `rules.yml`, changes require a server restart to take effect (matching the rest of `config.yml`, which is only read once at startup).
 
 ### What Happens When It Fires
 
