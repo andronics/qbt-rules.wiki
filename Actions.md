@@ -24,6 +24,7 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 | `decrease_priority` | Move down one position in the download queue | No | None |
 | `set_top_priority` | Move to the top of the download queue | No | None |
 | `set_bottom_priority` | Move to the bottom of the download queue | No | None |
+| `notify` | Send an outbound webhook notification | No | `service`, `url`, `message` (or `body`) |
 
 **Idempotent Actions:**
 - **Yes**: Skipped if already in desired state (logged as "skipped")
@@ -684,4 +685,126 @@ actions:
         value: "50GB"
   actions:
     - type: set_bottom_priority
+```
+
+### notify
+
+**Description:** Send an outbound webhook notification when a rule matches — Discord, Slack, ntfy, or a generic JSON webhook.
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `service` | string | No | `notifications.default_service` config, or `generic` | One of `discord`, `slack`, `ntfy`, `generic` |
+| `url` | string | No* | `notifications.default_webhook_url` config | Webhook URL. *Required if no config default is set |
+| `message` | string | No** | — | Template string, supports `{field}` placeholders from the torrent's fields (e.g. `{name}`, `{ratio}`, `{tags}`). **Required unless `service: generic` and `body:` is given |
+| `body` | object | No | — | `generic` only: a literal JSON payload sent as-is, **not** templated — a manual escape hatch for services with a different required shape |
+
+**Idempotent:** No (always fires — see [Reduce Duplicate Notifications](#reduce-duplicate-notifications) below)
+
+**Payload shape per service:**
+
+| Service | Body sent | Content-Type |
+|---|---|---|
+| `discord` | `{"content": message}` | `application/json` |
+| `slack` | `{"text": message}` | `application/json` |
+| `ntfy` | raw `message` text (not JSON-wrapped) | `text/plain` |
+| `generic` | `{"message": message}`, or `body:` verbatim if given | `application/json` |
+
+**Syntax:**
+
+```yaml
+actions:
+  - type: notify
+    params:
+      service: discord
+      url: "https://discord.com/api/webhooks/your-webhook-here"
+      message: "Torrent {name} matched, ratio {ratio}, tags: {tags}"
+```
+
+**Message templating:** any field from [Available Fields](Available-Fields)'s `info.*` category works as a `{placeholder}` — the torrent dict is passed to Python's `str.format()` directly. `{tags}` is a special case: `info.tags` is qBittorrent's raw comma-separated string (`"hd,new"`, no space), so `notify` cleans it up into a friendly `", "`-joined list before templating. Referencing a field the torrent doesn't have logs a warning and skips firing — it won't crash the rule.
+
+**Use Cases:**
+- Get pinged when a rule deletes something, so you can catch a bad rule before it does real damage
+- Track down auto-categorization or cleanup activity without digging through logs
+- Alert on rules that flag content for manual review (see [Security](Security#content-safety-rules))
+
+**Examples:**
+
+```yaml
+# Notify on Discord whenever a torrent gets auto-deleted
+- name: "Notify on cleanup"
+  context: nightly
+  conditions:
+    all:
+      - field: info.ratio
+        operator: ">="
+        value: 2.0
+  actions:
+    - type: delete_torrent
+      params:
+        delete_files: true
+    - type: notify
+      params:
+        service: discord
+        message: "Deleted {name} (ratio {ratio})"
+```
+
+```yaml
+# ntfy, relying on a configured notifications.default_webhook_url
+# so no url: is needed per-rule
+- name: "Flag suspicious file types for review"
+  context: torrent-imported
+  conditions:
+    any:
+      - field: files.name
+        operator: matches
+        value: '(?i)\.(exe|scr|bat)$'
+  actions:
+    - type: add_tag
+      params:
+        tags: ["needs-review"]
+    - type: notify
+      params:
+        service: ntfy
+        message: "{name} flagged for review — unexpected executable file"
+```
+
+```yaml
+# generic, with a manually-built body for a service with its own shape
+- name: "Custom webhook on completion"
+  context: download-finished
+  conditions: {}
+  actions:
+    - type: notify
+      params:
+        service: generic
+        url: "https://example.com/my-webhook"
+        body:
+          event: "torrent_completed"
+          source: "qbt-rules"
+```
+
+**Chaining after `delete_torrent`:** placing `notify` right after `delete_torrent` in the same rule's `actions:` list is safe and renders the correct (pre-deletion) torrent name — the engine's per-rule action loop keeps working from the same in-memory torrent snapshot even after the torrent stops existing in qBittorrent; only the *next* rule's iteration would skip it.
+
+**Reduce Duplicate Notifications:** `notify` has no idempotency tracking — a rule re-evaluated across multiple contexts (`torrent-imported`, `download-finished`, a recurring sweep) fires again every time it still matches. If that's not what you want, pair it with `add_tag` plus a condition excluding already-tagged torrents:
+
+```yaml
+- name: "Notify once per torrent"
+  conditions:
+    all:
+      - field: info.ratio
+        operator: ">="
+        value: 2.0
+      - field: info.tags
+        operator: not_contains
+        value: "notified"
+  actions:
+    - type: notify
+      params:
+        service: discord
+        message: "{name} hit ratio {ratio}"
+    - type: add_tag
+      params:
+        tags: ["notified"]
 ```

@@ -20,6 +20,8 @@
 | | `password` | string | *(required)* | Web UI password |
 | **rules** | `file` | string | `/config/rules.yml` | Path to the rules file |
 | **schedule** | *(list)* | list | `[]` | Internal cron entries (`cron`/`context` pairs) — see [Scheduling](Scheduling). List-structured, so it has no `QBT_RULES_*` env var override unlike every other section here |
+| **notifications** | `default_webhook_url` | string | *(unset)* | Default webhook URL for the [`notify`](Actions#notify) action when a rule omits `params.url` |
+| | `default_service` | string | `generic` | Default service (`discord`/`slack`/`ntfy`/`generic`) when a rule omits `params.service` |
 | **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
@@ -56,6 +58,11 @@ schedule:
   - cron: "*/30 * * * *"
     context: cron
 
+# Optional -- see Actions#notify
+notifications:
+  default_webhook_url: https://discord.com/api/webhooks/your-webhook-here
+  default_service: discord
+
 logging:
   level: INFO
   file: /config/qbt-rules.log
@@ -83,6 +90,8 @@ There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax i
 | `qbittorrent.username` | `QBT_RULES_QBITTORRENT_USERNAME` |
 | `qbittorrent.password` | `QBT_RULES_QBITTORRENT_PASSWORD` |
 | `rules.file` | `QBT_RULES_RULES_FILE` |
+| `notifications.default_webhook_url` | `QBT_RULES_NOTIFICATIONS_WEBHOOK_URL` |
+| `notifications.default_service` | `QBT_RULES_NOTIFICATIONS_SERVICE` |
 | `logging.level` | `QBT_RULES_LOG_LEVEL` |
 | `logging.file` | `QBT_RULES_LOG_FILE` |
 | `logging.trace_mode` | `QBT_RULES_LOG_TRACE_MODE` |

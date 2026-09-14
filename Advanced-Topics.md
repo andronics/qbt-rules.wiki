@@ -123,25 +123,18 @@ While the system doesn't directly support script execution, you can:
 
 **Scenario:** Send notifications when rules match
 
-There's no built-in notification action — add one following [Extending the Engine](Extending-the-Engine)'s "Adding Custom Actions" pattern:
+Use the built-in [`notify`](Actions#notify) action — Discord, Slack, ntfy, and a generic JSON webhook escape hatch are all supported without any code changes:
 
-```python
-# src/qbt_rules/engine.py, inside ActionExecutor
-def _action_send_notification(self, torrent, params):
-    import requests
-    message = params.get("message", "Rule matched").format(**torrent)
-    requests.post("https://ntfy.sh/qbittorrent", data=message.encode('utf-8'))
-```
-
-Then use it in rules like any built-in action:
 ```yaml
 actions:
-  - type: send_notification
+  - type: notify
     params:
+      service: ntfy
+      url: "https://ntfy.sh/qbittorrent"
       message: "Torrent {name} completed!"
 ```
 
-Adding custom operators or actions to the engine itself has moved to [Extending the Engine](Extending-the-Engine). For scheduling jobs against arbitrary context names — no code changes needed, since contexts are already free-form — see [Contexts](Contexts).
+If you need a service `notify` doesn't cover natively, `service: generic` with a manually-built `body:` handles most webhook-shaped APIs without writing any Python — see [Actions](Actions#notify) for the full parameter reference and the duplicate-notification caveat (it fires every time a rule matches, with no built-in "already notified" tracking). Adding custom operators or actions the engine has no equivalent for at all has moved to [Extending the Engine](Extending-the-Engine). For scheduling jobs against arbitrary context names — no code changes needed, since contexts are already free-form — see [Contexts](Contexts).
 
 ### Scaling Strategies
 
