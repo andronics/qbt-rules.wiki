@@ -19,6 +19,7 @@
 | | `username` | string | `admin` | Web UI username |
 | | `password` | string | *(required)* | Web UI password |
 | **rules** | `file` | string | `/config/rules.yml` | Path to the rules file |
+| **schedule** | *(list)* | list | `[]` | Internal cron entries (`cron`/`context` pairs) — see [Scheduling](Scheduling). List-structured, so it has no `QBT_RULES_*` env var override unlike every other section here |
 | **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
@@ -49,6 +50,11 @@ qbittorrent:
 
 rules:
   file: /config/rules.yml
+
+# Optional -- see Scheduling
+schedule:
+  - cron: "*/30 * * * *"
+    context: cron
 
 logging:
   level: INFO

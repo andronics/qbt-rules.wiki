@@ -39,6 +39,7 @@ One Docker container, one YAML file, and qBittorrent does the rest. **[Get start
 - [HTTP API Reference](http-api-reference)
 - [Security](security)
 - [In-Depth Configuration](in‐depth-configuration)
+- [Scheduling](scheduling)
 - [Examples](examples)
 - [Advanced Topics](advanced-topics)
 - [Frequently Asked Questions](frequently-asked-questions)

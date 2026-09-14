@@ -23,6 +23,7 @@
 
 ### 🔧 Configuration
 - [In-Depth Configuration](In‐Depth-Configuration)
+- [Scheduling](Scheduling)
 - [Examples](Examples)
 - [Advanced Topics](Advanced-Topics)
 
