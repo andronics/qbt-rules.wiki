@@ -695,8 +695,8 @@ actions:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `service` | string | No | `notifications.default_service` config, or `generic` | One of `discord`, `slack`, `ntfy`, `generic` |
-| `url` | string | No* | `notifications.default_webhook_url` config | Webhook URL. *Required if no config default is set |
+| `service` | string | No | `notifications.service` config, or `generic` | One of `discord`, `slack`, `ntfy`, `generic` |
+| `url` | string | No* | `notifications.webhook_url` config | Webhook URL. *Required if no config default is set |
 | `message` | string | No** | — | Template string, supports `{field}` placeholders from the torrent's fields (e.g. `{name}`, `{ratio}`, `{tags}`). **Required unless `service: generic` and `body:` is given |
 | `body` | object | No | — | `generic` only: a literal JSON payload sent as-is, **not** templated — a manual escape hatch for services with a different required shape |
 
@@ -751,7 +751,7 @@ actions:
 ```
 
 ```yaml
-# ntfy, relying on a configured notifications.default_webhook_url
+# ntfy, relying on a configured notifications.webhook_url
 # so no url: is needed per-rule
 - name: "Flag suspicious file types for review"
   context: torrent-imported
