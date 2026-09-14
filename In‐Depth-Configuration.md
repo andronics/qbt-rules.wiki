@@ -26,6 +26,8 @@
 | | `sonarr.api_key` | string | *(unset)* | Sonarr API key |
 | | `radarr.url` | string | *(unset)* | Radarr base URL, for the [`arr_blocklist`](Actions#arr_blocklist) action |
 | | `radarr.api_key` | string | *(unset)* | Radarr API key |
+| **metrics** | `enabled` | boolean | `false` | Enable the [Prometheus `/metrics` endpoint](Metrics) — requires `pip install qbt-rules[metrics]` |
+| | `multiproc_dir` | string | `/tmp/qbt-rules-metrics` | Shared directory for `prometheus_client`'s multiprocess mode, required for correct metrics under `server.workers > 1` |
 | **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
@@ -76,6 +78,11 @@ integrations:
     url: http://radarr:7878
     api_key: your-radarr-api-key-here
 
+# Optional -- see Metrics
+metrics:
+  enabled: false
+  multiproc_dir: /tmp/qbt-rules-metrics
+
 logging:
   level: INFO
   file: /config/qbt-rules.log
@@ -109,6 +116,8 @@ There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax i
 | `integrations.sonarr.api_key` | `QBT_RULES_INTEGRATIONS_SONARR_API_KEY` |
 | `integrations.radarr.url` | `QBT_RULES_INTEGRATIONS_RADARR_URL` |
 | `integrations.radarr.api_key` | `QBT_RULES_INTEGRATIONS_RADARR_API_KEY` |
+| `metrics.enabled` | `QBT_RULES_METRICS_ENABLED` |
+| `metrics.multiproc_dir` | `QBT_RULES_METRICS_MULTIPROC_DIR` |
 | `logging.level` | `QBT_RULES_LOG_LEVEL` |
 | `logging.file` | `QBT_RULES_LOG_FILE` |
 | `logging.trace_mode` | `QBT_RULES_LOG_TRACE_MODE` |

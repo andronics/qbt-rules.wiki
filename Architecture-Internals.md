@@ -6,8 +6,9 @@ This page maps the codebase itself — which module does what, and how a job cro
 |--------|-----------------|
 | `cli.py` | Entry point. Parses args and dispatches to either server mode (`--serve`) or client mode (default) |
 | `arguments.py` | Centralized `argparse` setup shared by both CLI modes |
-| `server.py` | Flask HTTP API (run under Gunicorn) — job submission, status, health, stats endpoints; API-key auth (see [HTTP API Reference](HTTP-API-Reference)); also registers the read-only `/dashboard*` routes (see [Dashboard](Dashboard)) |
+| `server.py` | Flask HTTP API (run under Gunicorn) — job submission, status, health, stats endpoints; API-key auth (see [HTTP API Reference](HTTP-API-Reference)); also registers the read-only `/dashboard*` routes (see [Dashboard](Dashboard)) and, when enabled, `/metrics` (see [Metrics](Metrics)) |
 | `templates/` | Jinja2 templates for the `/dashboard*` routes — server-rendered HTML, no frontend build step |
+| `metrics.py` | Optional Prometheus instrumentation (see [Metrics](Metrics)) — always safe to import even when `prometheus_client` isn't installed, since the actual dependency is only ever imported lazily, deferred until `metrics.init()` runs |
 | `worker.py` | Background thread that dequeues jobs and executes them via the engine; graceful shutdown handling |
 | `scheduler.py` | Background thread that enqueues a job when a configured cron entry fires — see [Scheduling](Scheduling) |
 | `queue_manager.py` | Abstract job-queue interface (`JobStatus` constants, enqueue/dequeue/status contract) |
@@ -29,6 +30,8 @@ There's one binary (`qbt-rules`) with two roles, chosen by how it's invoked:
 - **Client mode** (the default, no `--serve`): submits a job to a running server over HTTP and, if given a `--client-server-url`/`--client-api-key`, optionally waits for and prints the result (`--wait`). This is what runs when you `docker exec qbt-rules qbt-rules --context X --wait`, or when a script hits the HTTP API with `curl` directly instead.
 
 Nothing in client mode touches qBittorrent directly — it only talks to the server's HTTP API. All qBittorrent access happens inside the server process, via the worker.
+
+When metrics are enabled, `metrics.py` runs into the exact same Gunicorn `preload_app`/fork consideration `scheduler.py` already had to solve (see [Scheduling](Scheduling#running-with-multiple-server-workers)) — a naive in-process counter would be silently forked into `server.workers` independent, unsynchronized copies. See [Metrics](Metrics#fork-safety-why-this-needs-multiproc_dir-at-all) for how it's handled.
 
 ### Request Lifecycle
 

@@ -19,6 +19,8 @@ qbt-rules is a **rules engine acting on metadata**, not a content scanner. It's 
 
 The read-only [Dashboard](Dashboard) (`/dashboard*`) reuses this same key via `?key=` in the URL, with no separate login — see the Dashboard page for the browser-history trade-off that implies, and why dashboard requests are excluded from the access log by default.
 
+The optional [`/metrics`](Metrics) endpoint (off by default) also requires this same key, via query param or `X-API-Key` header — unlike the dashboard, a scrape client typically sends the key as a header rather than a URL, so the browser-history trade-off doesn't apply there. What it exposes is operational counts (job throughput, error rates, HTTP request volume), not credentials — but that's still information you may not want reachable by anyone who can guess the port, hence the same API-key gate as everything else except `/api/health`/`/api/version`.
+
 ### Network Exposure
 
 Don't publish the server's port (default `5000`) directly to the internet. There's no built-in rate limiting or IP allowlisting — API-key auth is the only gate, and a brute-forced or leaked key gives full control. If you need to reach it remotely:
