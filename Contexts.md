@@ -38,7 +38,7 @@ A rule with `context: [hourly, manual]` runs for either context:
   actions:
     - type: delete_torrent
       params:
-        keep_files: true
+        delete_files: false
 ```
 
 ### Submitting a Job With a Context

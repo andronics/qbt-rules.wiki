@@ -307,16 +307,16 @@ A:
 
 #### Q: Does `delete_torrent` remove files from disk?
 
-A: Only if you specify `delete_files: true`:
+A: By default, yes — `delete_torrent` removes the underlying files unless you explicitly say not to:
 
 ```yaml
 actions:
   - type: delete_torrent
     params:
-      delete_files: true  # Remove from disk
+      delete_files: false  # Remove from qBittorrent only, keep files on disk
 ```
 
-If `false` or omitted, only removes from qBittorrent (files stay on disk).
+Omitting `params` entirely also deletes the files (`delete_files` defaults to `true`). This was `keep_files` before v0.6 — see [Actions](Actions#delete_torrent) for the deprecated alias and why the polarity is inverted, not just renamed.
 
 #### Q: Can I set multiple tags at once?
 

@@ -13,7 +13,7 @@
   actions:
     - type: delete_torrent
       params:
-        keep_files: true
+        delete_files: false
 ```
 
 That's a real, complete rule — no code, just YAML. A few things people actually use it for:

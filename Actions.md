@@ -13,7 +13,7 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 | `force_start` | Force start (bypass queue) | No | None |
 | `recheck` | Recheck torrent files | No | None |
 | `reannounce` | Force reannounce to trackers | No | None |
-| `delete_torrent` | Delete torrent from qBittorrent | No | `keep_files` |
+| `delete_torrent` | Delete torrent from qBittorrent | No | `delete_files` |
 | `set_category` | Set torrent category | Yes | `category` |
 | `add_tag` | Add tags to torrent | Yes | `tags` |
 | `remove_tag` | Remove tags from torrent | Yes | `tags` |
@@ -218,25 +218,28 @@ actions:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `keep_files` | boolean | No | `false` | Keep downloaded files on disk |
+| `delete_files` | boolean | No | `true` | Also delete the downloaded files from disk |
+| `keep_files` | boolean | *(deprecated)* | — | **Deprecated, removed in v0.7.0.** Inverse of `delete_files` — kept for backward compatibility only, emits a warning when used. If both are specified, `delete_files` wins. |
 
 **Idempotent:** No (deletes permanently)
 
 **Syntax:**
 
 ```yaml
-# Delete torrent and files
+# Delete torrent and files (also the default if params are omitted entirely)
 actions:
   - type: delete_torrent
     params:
-      keep_files: false
+      delete_files: true
 
 # Delete torrent, keep files
 actions:
   - type: delete_torrent
     params:
-      keep_files: true
+      delete_files: false
 ```
+
+**Migrating from `keep_files`:** the parameter isn't just renamed — the polarity is inverted. `keep_files: true` becomes `delete_files: false`, and `keep_files: false` (or omitted) becomes `delete_files: true`. Getting this backwards silently reverses the rule's intent, so double-check every existing rule when migrating rather than a blind find-and-replace.
 
 **Use Cases:**
 - Remove old completed torrents
@@ -260,7 +263,7 @@ actions:
   actions:
     - type: delete_torrent
       params:
-        keep_files: false
+        delete_files: true
 ```
 
 ```yaml
@@ -277,7 +280,7 @@ actions:
   actions:
     - type: delete_torrent
       params:
-        keep_files: true
+        delete_files: false
 ```
 
 **WARNING:** Deletion is permanent! Always test with `--dry-run` first.

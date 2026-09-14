@@ -19,7 +19,7 @@ A rule is just a condition and a list of actions:
   actions:
     - type: delete_torrent
       params:
-        keep_files: true
+        delete_files: false
 ```
 
 See [Quick Start](Quick-Start) to get this running.
