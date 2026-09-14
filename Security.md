@@ -17,6 +17,8 @@ qbt-rules is a **rules engine acting on metadata**, not a content scanner. It's 
 - `client.api_key` (used by the CLI client) must match `server.api_key` exactly — a mismatch fails auth the same way a wrong password would.
 - Rotate it by updating the secret and recreating the container; there's no separate revocation mechanism, so a leaked key is valid until you change it.
 
+The read-only [Dashboard](Dashboard) (`/dashboard*`) reuses this same key via `?key=` in the URL, with no separate login — see the Dashboard page for the browser-history trade-off that implies, and why dashboard requests are excluded from the access log by default.
+
 ### Network Exposure
 
 Don't publish the server's port (default `5000`) directly to the internet. There's no built-in rate limiting or IP allowlisting — API-key auth is the only gate, and a brute-forced or leaked key gives full control. If you need to reach it remotely:

@@ -1,5 +1,7 @@
 Complete reference for the HTTP API the server exposes (`server.py`) — this is what the CLI client, webhooks, and cron submitters all talk to underneath. For the higher-level "how do I submit a job" walkthrough, see [Contexts](Contexts); this page is the endpoint-by-endpoint detail.
 
+This page covers the JSON `/api/*` endpoints. The server also exposes a human-facing, server-rendered `/dashboard*` (no `/api/` prefix, returns HTML not JSON) — see [Dashboard](Dashboard).
+
 **Base URL:** `http://localhost:5000` (or whatever `server.host`/`server.port` you've configured)
 
 ### Authentication
