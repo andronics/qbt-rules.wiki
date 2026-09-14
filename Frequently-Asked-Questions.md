@@ -146,7 +146,7 @@ A: Use the `--trace` flag when submitting a job via the CLI client:
 docker exec qbt-rules qbt-rules --dry-run --context manual --trace --wait
 ```
 
-This logs all API calls, field accesses, and condition evaluations. You can also set `logging.trace_mode: true` (or `QBT_RULES_LOG_TRACE_MODE=true`) in `config.yml` to trace every job by default. Trace output can include tracker URLs and tag contents — see [Security](Security#log-hygiene) before sharing a trace log with anyone.
+This logs all API calls, field accesses, and condition evaluations. You can also set `logging.trace_mode: true` (or `QBT_RULES_LOGGING_TRACE_MODE=true`) in `config.yml` to trace every job by default. Trace output can include tracker URLs and tag contents — see [Security](Security#log-hygiene) before sharing a trace log with anyone.
 
 ### Field & Condition Questions
 
