@@ -6,7 +6,9 @@ qbt-rules is a **client-server automation engine** for qBittorrent. A small HTTP
 A rule is just a condition and a list of actions:
 
 ```yaml
-- name: "Clean up well-seeded torrents"
+- id: clean-up-well-seeded-torrents
+  meta:
+    description: "Clean up well-seeded torrents"
   context: weekly-cleanup
   conditions:
     all:

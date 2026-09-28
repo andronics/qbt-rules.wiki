@@ -3,7 +3,9 @@
 **Stop babysitting your torrents.** qbt-rules is a client-server automation engine that watches qBittorrent and reacts to events, on a schedule, or on demand — categorizing, tagging, cleaning up, and re-prioritizing torrents so you don't have to.
 
 ```yaml
-- name: "Delete well-seeded torrents automatically"
+- id: delete-well-seeded-torrents
+  meta:
+    description: "Delete well-seeded torrents automatically"
   context: weekly-cleanup
   conditions:
     all:

@@ -10,7 +10,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Auto-Categorise Movies
 
 ```yaml
-- name: "Auto-categorize HD movies"
+- id: auto-categorize-hd-movies
   enabled: true
   stop_on_match: true
   context: on_added
@@ -31,7 +31,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Auto-Categorize TV Shows
 
 ```yaml
-- name: "Auto-categorize TV shows"
+- id: auto-categorize-tv-shows
   enabled: true
   stop_on_match: true
   context: on_added
@@ -52,7 +52,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Organize by Tracker
 
 ```yaml
-- name: "Categorize private tracker content"
+- id: categorize-private-tracker-content
   enabled: true
   stop_on_match: true
   context: on_added
@@ -78,7 +78,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Block Archive Files
 
 ```yaml
-- name: "Remove torrents with only archives"
+- id: remove-archive-only-torrents
   enabled: true
   stop_on_match: true
   context: on_added
@@ -96,7 +96,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Remove Sample Files
 
 ```yaml
-- name: "Delete torrents with sample files"
+- id: delete-torrents-with-sample-files
   enabled: true
   stop_on_match: true
   context: on_added
@@ -117,7 +117,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Filter by Size (v0.3.0+ Human-Readable Syntax)
 
 ```yaml
-- name: "Remove torrents too small (human-readable)"
+- id: remove-torrents-too-small
   enabled: true
   context: on_added
   conditions:
@@ -133,7 +133,7 @@ This section provides real-world rule examples organised by common use cases.
       params:
         delete_files: true
 
-- name: "Tag large downloads"
+- id: tag-large-downloads
   enabled: true
   context: on_added
   conditions:
@@ -146,7 +146,7 @@ This section provides real-world rule examples organised by common use cases.
       params:
         tags: ["large-download"]
 
-- name: "Pause huge torrents during work hours"
+- id: pause-huge-torrents-work-hours
   enabled: true
   context: manual
   conditions:
@@ -166,7 +166,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Tag Private Trackers
 
 ```yaml
-- name: "Tag all private tracker torrents"
+- id: tag-all-private-tracker-torrents
   enabled: true
   context: manual
   conditions:
@@ -183,7 +183,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Force Start on Specific Tracker
 
 ```yaml
-- name: "Force start low-seeded torrents on private trackers"
+- id: force-start-low-seeded-private
   enabled: true
   context: manual
   conditions:
@@ -201,7 +201,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Reannounce Stalled Trackers
 
 ```yaml
-- name: "Reannounce torrents with tracker errors"
+- id: reannounce-tracker-errors
   enabled: true
   context: scheduled
   conditions:
@@ -221,7 +221,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Remove Old Completed Torrents
 
 ```yaml
-- name: "Delete old completed torrents"
+- id: delete-old-completed-torrents
   enabled: true
   context: scheduled
   conditions:
@@ -244,7 +244,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Remove Stalled Downloads
 
 ```yaml
-- name: "Delete stalled downloads after 7 days"
+- id: delete-stalled-downloads-7d
   enabled: true
   context: scheduled
   conditions:
@@ -264,7 +264,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Clean Up Errored Torrents
 
 ```yaml
-- name: "Remove errored torrents"
+- id: remove-errored-torrents
   enabled: true
   context: scheduled
   conditions:
@@ -286,7 +286,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Pause Well-Seeded Torrents
 
 ```yaml
-- name: "Pause torrents with high ratio and seeders"
+- id: pause-high-ratio-and-seeders
   enabled: true
   context: scheduled
   conditions:
@@ -307,7 +307,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Start Underseded Torrents
 
 ```yaml
-- name: "Force start torrents with low seeders"
+- id: force-start-low-seeder-torrents
   enabled: true
   context: scheduled
   conditions:
@@ -325,7 +325,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Throttle Old Torrents
 
 ```yaml
-- name: "Limit upload speed for old torrents"
+- id: limit-upload-speed-old-torrents
   enabled: true
   context: scheduled
   conditions:
@@ -347,7 +347,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Recheck Missing Files
 
 ```yaml
-- name: "Recheck torrents with missing files"
+- id: recheck-missing-files
   enabled: true
   context: scheduled
   conditions:
@@ -362,7 +362,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Remove Errored Torrents After Retry
 
 ```yaml
-- name: "Delete permanently errored torrents"
+- id: delete-permanently-errored
   enabled: true
   context: scheduled
   conditions:
@@ -382,7 +382,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Auto-Resume Paused Downloads
 
 ```yaml
-- name: "Resume paused downloads with activity"
+- id: resume-paused-with-activity
   enabled: true
   context: scheduled
   conditions:
@@ -402,7 +402,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Complex Download Management
 
 ```yaml
-- name: "Manage large, slow downloads (v0.3.0 syntax)"
+- id: manage-large-slow-downloads
   enabled: true
   context: scheduled
   conditions:
@@ -435,7 +435,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Conditional Seeding Strategy
 
 ```yaml
-- name: "Smart seeding based on ratio and time"
+- id: smart-seeding-ratio-and-time
   enabled: true
   context: on_completed
   conditions:
@@ -462,7 +462,7 @@ This section provides real-world rule examples organised by common use cases.
 #### Private Tracker Automation
 
 ```yaml
-- name: "Private tracker: force seed low-seeded content"
+- id: private-tracker-force-seed-low-seeded
   enabled: true
   context: on_completed
   conditions:
@@ -492,7 +492,7 @@ This section provides real-world rule examples organised by common use cases.
 
 ```yaml
 # Complex cleanup rule with nested conditions
-- name: "Smart cleanup: old or well-seeded torrents"
+- id: smart-cleanup-old-or-well-seeded
   enabled: true
   context: scheduled
   conditions:
@@ -520,7 +520,7 @@ This section provides real-world rule examples organised by common use cases.
 
 ```yaml
 # Tiered priority based on multiple factors
-- name: "Priority seeding: underseed OR private tracker"
+- id: priority-seeding-underseed-or-private
   enabled: true
   context: on_completed
   conditions:
@@ -552,7 +552,7 @@ This section provides real-world rule examples organised by common use cases.
 
 ```yaml
 # Exclude multiple categories with nested NONE
-- name: "Apply limits except to important categories"
+- id: apply-limits-except-important-categories
   enabled: true
   context: scheduled
   conditions:
@@ -581,7 +581,7 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 # Force-start and prioritize torrents whose P2P swarm has gone quiet,
 # but which can still make progress via an HTTP web seed
-- name: "Fall back to web seed when the swarm is dead"
+- id: fall-back-to-webseed-dead-swarm
   enabled: true
   context: hourly
   conditions:
@@ -607,7 +607,7 @@ This section provides real-world rule examples organised by common use cases.
 ```yaml
 # Flag torrents with a genuinely dead swarm (no peers, no web seed
 # fallback either) for manual review rather than auto-deleting
-- name: "Flag dead-swarm torrents for review"
+- id: flag-dead-swarm-torrents-review
   enabled: true
   context: nightly
   conditions:
@@ -649,7 +649,7 @@ This section provides real-world rule examples organised by common use cases.
 
 ```yaml
 # Daily cleanup rule
-- name: "Daily cleanup: remove completed torrents"
+- id: daily-cleanup-remove-completed
   enabled: true
   context: scheduled
   conditions:
@@ -669,7 +669,7 @@ This section provides real-world rule examples organised by common use cases.
         delete_files: false
 
 # Weekly integrity check
-- name: "Weekly integrity check"
+- id: weekly-integrity-check
   enabled: true
   context: scheduled
   conditions:
@@ -685,7 +685,7 @@ This section provides real-world rule examples organised by common use cases.
 
 ```yaml
 # Auto-categorize on add
-- name: "Webhook: Categorize new downloads"
+- id: webhook-categorize-new-downloads
   enabled: true
   context: on_added
   conditions:
@@ -705,7 +705,7 @@ This section provides real-world rule examples organised by common use cases.
         tags: ["auto-categorized"]
 
 # Post-completion actions
-- name: "Webhook: Tag completed downloads"
+- id: webhook-tag-completed-downloads
   enabled: true
   context: on_completed
   conditions:

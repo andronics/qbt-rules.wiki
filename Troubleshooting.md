@@ -88,7 +88,7 @@ ConnectionError: Failed to connect to qBittorrent at http://localhost:8080
 
 3. **Earlier rule matched with `stop_on_match: true`:**
    ```yaml
-   - name: "First rule"
+   - id: first-rule
      stop_on_match: true  # Prevents later rules from running
    ```
 
@@ -280,7 +280,7 @@ docker logs -f qbt-rules
 
 3. **Use `stop_on_match`:**
    ```yaml
-   - name: "First match wins"
+   - id: first-match-wins
      stop_on_match: true  # Don't evaluate remaining rules
    ```
 

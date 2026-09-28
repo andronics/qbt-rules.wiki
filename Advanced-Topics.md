@@ -80,7 +80,7 @@ Rules execute top-to-bottom. Order matters for performance:
 
 ```yaml
 # GOOD: Specific rules first, then general
-- name: "High-priority: Private trackers"
+- id: high-priority-private-trackers
   stop_on_match: true
   conditions:
     all:
@@ -88,7 +88,7 @@ Rules execute top-to-bottom. Order matters for performance:
         operator: contains
         value: "privatehd.to"
 
-- name: "General cleanup"
+- id: general-cleanup
   conditions:
     # This only runs if private tracker rule didn't match
 ```
@@ -116,7 +116,7 @@ This section covers auto-*categorizing* torrents Sonarr/Radarr already added —
 
 2. **Create categorization rules:**
    ```yaml
-   - name: "Categorize Sonarr downloads"
+   - id: categorize-sonarr-downloads
      context: on_added
      conditions:
        all:

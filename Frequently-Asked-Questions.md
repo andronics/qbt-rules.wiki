@@ -126,11 +126,11 @@ A: Currently, the system loads a single rules file. However, you can organize ru
 
 ```yaml
 # ===== Content Organization =====
-- name: "Categorize movies"
+- id: categorize-movies
   # ...
 
 # ===== Cleanup =====
-- name: "Remove old torrents"
+- id: remove-old-torrents
   # ...
 ```
 
@@ -294,7 +294,7 @@ Since `info.*` fields are already loaded with the initial torrent list (zero ext
 A: There isn't one built into the engine — `manual`, `scheduled`, `on_added`, and `on_completed` were fixed trigger names in versions before v0.4.1. Since then, contexts are just strings you choose; `manual` and `scheduled` are naming *conventions*, not special cases the engine treats differently. Any rule with `context: manual` only runs when a job is submitted with `context=manual`, the same as any other context name:
 
 ```yaml
-- name: "One-off cleanup, run by hand"
+- id: one-off-cleanup-run-by-hand
   context: manual
   conditions:
     all:

@@ -11,7 +11,7 @@ Contexts determine **when** a rule is allowed to run. Every job submitted to the
 **Rule-level field, not a condition:**
 
 ```yaml
-- name: "Auto-categorize HD movies"
+- id: auto-categorize-hd-movies
   enabled: true
   context: torrent-imported   # sibling of conditions/actions, NOT nested inside conditions
   conditions:
@@ -28,7 +28,7 @@ Contexts determine **when** a rule is allowed to run. Every job submitted to the
 A rule with `context: [hourly, manual]` runs for either context:
 
 ```yaml
-- name: "Hourly or manual cleanup"
+- id: hourly-or-manual-cleanup
   context: [hourly, manual]
   conditions:
     all:

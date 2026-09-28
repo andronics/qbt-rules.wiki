@@ -56,7 +56,7 @@ chown $USER:$USER ./config/config.yml
 A common use of qbt-rules is blocking unwanted or dangerous file types before they finish downloading. A minimal pattern:
 
 ```yaml
-- name: "Block executable payloads on import"
+- id: block-executable-payloads-on-import
   context: torrent-imported
   conditions:
     any:

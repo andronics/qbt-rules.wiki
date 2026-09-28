@@ -55,7 +55,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Pause well-seeded torrents"
+- id: pause-well-seeded-torrents
   conditions:
     all:
       - field: info.ratio
@@ -91,7 +91,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Resume torrents under ratio"
+- id: resume-torrents-under-ratio
   conditions:
     all:
       - field: info.ratio
@@ -127,7 +127,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Force start private torrents under ratio"
+- id: force-start-private-under-ratio
   conditions:
     all:
       - field: info.ratio
@@ -165,7 +165,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Recheck stalled downloads near completion"
+- id: recheck-stalled-near-completion
   conditions:
     all:
       - field: info.state
@@ -201,7 +201,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Reannounce private torrents periodically"
+- id: reannounce-private-periodically
   context: scheduled
   conditions:
     all:
@@ -250,7 +250,7 @@ actions:
 
 ```yaml
 # Delete old completed torrents (including files)
-- name: "Delete old completed"
+- id: delete-old-completed
   conditions:
     all:
       - field: info.completion_on
@@ -267,7 +267,7 @@ actions:
 
 ```yaml
 # Remove errored torrents (keep files)
-- name: "Remove errored torrents"
+- id: remove-errored-torrents
   conditions:
     any:
       - field: info.state
@@ -322,7 +322,7 @@ actions:
 
 ```yaml
 # Auto-categorize HD movies
-- name: "Categorize HD movies"
+- id: categorize-hd-movies
   conditions:
     all:
       - field: info.name
@@ -339,7 +339,7 @@ actions:
 
 ```yaml
 # Categorize by tracker
-- name: "Categorize private tracker content"
+- id: categorize-private-tracker-content
   conditions:
     all:
       - field: trackers.url
@@ -387,7 +387,7 @@ actions:
 
 ```yaml
 # Tag HD content
-- name: "Tag HD content"
+- id: tag-hd-content
   conditions:
     all:
       - field: info.name
@@ -402,7 +402,7 @@ actions:
 
 ```yaml
 # Tag completed large downloads
-- name: "Tag large completed downloads"
+- id: tag-large-completed-downloads
   context: on_completed
   conditions:
     all:
@@ -449,7 +449,7 @@ actions:
 
 ```yaml
 # Remove temporary tag after processing
-- name: "Clean up temp tags"
+- id: clean-up-temp-tags
   conditions:
     all:
       - field: info.tags
@@ -500,7 +500,7 @@ actions:
 # in this context). `conditions` is a required key, so use an explicit
 # empty object `{}` for an unconditional rule rather than leaving it blank —
 # a blank `conditions:` parses as null and logs an evaluation error per torrent.
-- name: "Reset tags on completion"
+- id: reset-tags-on-completion
   context: on_completed
   conditions: {}
   actions:
@@ -549,7 +549,7 @@ actions:
 
 ```yaml
 # Throttle old torrents
-- name: "Limit upload for old torrents"
+- id: limit-upload-old-torrents
   conditions:
     all:
       - field: info.ratio
@@ -613,7 +613,7 @@ actions:
 
 ```yaml
 # Limit large downloads
-- name: "Throttle large downloads"
+- id: throttle-large-downloads
   context: on_added
   conditions:
     all:
@@ -661,7 +661,7 @@ actions:
 
 ```yaml
 # Jump new episodes of a tracked show to the front of the queue
-- name: "Prioritize new episodes on import"
+- id: prioritize-new-episodes-on-import
   context: torrent-imported
   conditions:
     all:
@@ -674,7 +674,7 @@ actions:
 
 ```yaml
 # Deprioritize very large torrents so smaller ones finish first
-- name: "Deprioritize large torrents"
+- id: deprioritize-large-torrents
   context: torrent-imported
   conditions:
     all:
@@ -731,7 +731,7 @@ actions:
 
 ```yaml
 # Notify on Discord whenever a torrent gets auto-deleted
-- name: "Notify on cleanup"
+- id: notify-on-cleanup
   context: nightly
   conditions:
     all:
@@ -751,7 +751,7 @@ actions:
 ```yaml
 # ntfy, relying on a configured notifications.webhook_url
 # so no url: is needed per-rule
-- name: "Flag suspicious file types for review"
+- id: flag-suspicious-file-types
   context: torrent-imported
   conditions:
     any:
@@ -770,7 +770,7 @@ actions:
 
 ```yaml
 # generic, with a manually-built body for a service with its own shape
-- name: "Custom webhook on completion"
+- id: custom-webhook-on-completion
   context: download-finished
   conditions: {}
   actions:
@@ -822,7 +822,7 @@ actions:
 **Example:**
 
 ```yaml
-- name: "Replace failed downloads via Sonarr"
+- id: replace-failed-downloads-via-sonarr
   context: torrent-imported
   conditions:
     any:
@@ -847,7 +847,7 @@ actions:
 
 ```yaml
 # Blocklist only, no automatic re-search -- flag for manual review instead
-- name: "Blocklist suspected fakes for manual review"
+- id: blocklist-suspected-fakes
   context: torrent-imported
   conditions:
     any:
@@ -871,7 +871,7 @@ actions:
 **Reduce Duplicate Notifications:** `notify` has no idempotency tracking — a rule re-evaluated across multiple contexts (`torrent-imported`, `download-finished`, a recurring sweep) fires again every time it still matches. If that's not what you want, pair it with `add_tag` plus a condition excluding already-tagged torrents:
 
 ```yaml
-- name: "Notify once per torrent"
+- id: notify-once-per-torrent
   conditions:
     all:
       - field: info.ratio
