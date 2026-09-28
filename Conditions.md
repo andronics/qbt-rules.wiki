@@ -440,6 +440,23 @@ other namespace only ever sees the one torrent being evaluated.
   value: 10
 ```
 
+`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` swap a count for
+a sum, for throughput-based guards instead of state/category/tag caps:
+
+```yaml
+# Don't force-start anything new once combined upload is already saturated
+conditions:
+  all:
+    - field: info.state
+      operator: "=="
+      value: queuedUP
+    - field: stats.upspeed
+      operator: "<"
+      value: 10485760  # < 10 MB/s fleet-wide
+actions:
+  - type: force_start
+```
+
 **Remember the snapshot caveat:** `stats.*` is computed once, before any
 rule in the run executes, and is **not** updated by actions earlier rules
 take in that same run (see

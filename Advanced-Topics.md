@@ -50,8 +50,10 @@ if torrent["trackers.url"] contains "private":
 
 `stats.*` ([Available-Fields](Available-Fields#aggregate-statistics)) isn't
 cached the way `trackers.*`/`transfer.*`/etc are — there's no API call to
-cache in the first place. It's a `Counter` built once, in-process, from the
-same torrent list the engine already fetched to know what to iterate over.
+cache in the first place. It's built once, in-process (`Counter`s for
+`state`/`category`/`tag`, plain sums for `dlspeed`/`upspeed`/`seeds`/`peers`),
+from the same torrent list the engine already fetched to know what to
+iterate over.
 
 That "once" matters: the snapshot is taken **before the first rule runs**,
 not recomputed as later rules execute. If an earlier rule in the same run
@@ -59,7 +61,10 @@ force-starts a queued torrent, `stats.state.queuedDL` for a *later*
 rule's condition in that same run still reflects the count from *before*
 that force-start happened — the torrent hasn't been re-counted mid-run.
 The same applies to `stats.category.*` and `stats.tag.*` if an earlier
-rule's `set_category`/`add_tags` action changes a torrent's category or tags.
+rule's `set_category`/`add_tags` action changes a torrent's category or tags,
+and to `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` if an
+earlier action changes a torrent's transfer state (e.g. `pause`/`force_start`)
+within the same run.
 
 This is intentional, not a bug: live recomputation would mean re-deriving
 (or re-fetching) counts before every rule instead of once per run, which

@@ -12,7 +12,7 @@ qbt-rules provides access to 9 different API endpoint categories through dot not
 | `webseeds.*` | /torrents/webseeds | 1 per torrent | Per execution | Web seed sources (collection) |
 | `transfer.*` | /transfer/info | 1 total (global) | Per execution | Global transfer statistics |
 | `app.*` | /app/preferences | 1 total (global) | Per execution | Application preferences |
-| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run (snapshot) | Aggregate torrent counts by state/category/tag |
+| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run (snapshot) | Aggregate torrent counts/sums (state, category, tag, speeds, seeds/peers) |
 
 **Performance Notes:**
 - **info.***: Already loaded, use freely
@@ -429,8 +429,8 @@ qBittorrent application settings.
 **Zero API calls — computed once per run from the already-fetched torrent list**
 
 Unlike every other namespace, `stats.*` isn't a 1:1 mirror of a qBittorrent API
-endpoint. It's a `Counter` built in-process over all torrents the engine
-already fetched at the start of the run, so it costs nothing extra. See
+endpoint. It's built in-process over all torrents the engine already fetched
+at the start of the run, so it costs nothing extra. See
 [Advanced-Topics](Advanced-Topics#stats-snapshot-semantics) for the
 snapshot-timing details.
 
@@ -440,6 +440,10 @@ snapshot-timing details.
 | `stats.state.<state>` | integer | Torrents currently in `<state>` (any [`info.state`](#core-torrent-data) value) | `stats.state.queuedUP` → `12` |
 | `stats.category.<category>` | integer | Torrents currently in category `<category>` | `stats.category.movies` → `37` |
 | `stats.tag.<tag>` | integer | Torrents carrying tag `<tag>` (a torrent with multiple tags counts toward each) | `stats.tag.private` → `28` |
+| `stats.dlspeed` | integer | Sum of `info.dlspeed` across all torrents (bytes/s) | `10485760` (10 MB/s) |
+| `stats.upspeed` | integer | Sum of `info.upspeed` across all torrents (bytes/s) | `2097152` (2 MB/s) |
+| `stats.seeds` | integer | Sum of `info.num_seeds` (connected seeds) across all torrents | `340` |
+| `stats.peers` | integer | Sum of `info.num_leechs` (connected peers) across all torrents | `58` |
 
 **Missing keys default to `0`, not an error.** `stats.state.forcedUP`
 resolves to `0` when nothing is currently `forcedUP` — it's never `None` or a
@@ -458,6 +462,14 @@ string on the same `/torrents/info` response `info.*`/`stats.state`/
 uses) and tallied in the same in-memory pass — no per-torrent API call like
 `trackers.*`/`files.*` require.
 
+`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` are also free
+for the same reason — they're plain sums over fields already present on
+each torrent from the initial fetch, not a new API call. They are **not**
+the same figures as `transfer.dl_info_speed`/`transfer.up_info_speed`:
+those come from qBittorrent's own global transfer counters (which include
+protocol overhead and DHT/PeX/LSD traffic), while `stats.*` only totals
+the torrents this run actually evaluated.
+
 **Use Cases:**
 
 ```yaml
@@ -475,6 +487,11 @@ uses) and tallied in the same in-memory pass — no per-torrent API call like
 - field: stats.tag.manual-review
   operator: "<"
   value: 10
+
+# Pause new downloads once combined download speed is already saturated
+- field: stats.dlspeed
+  operator: ">"
+  value: 52428800  # > 50 MB/s
 
 # Reference the fleet-wide count in a notify message
 # (works the same as ${info.*}/${trackers.*} templating)
