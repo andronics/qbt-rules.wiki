@@ -443,7 +443,7 @@ snapshot-timing details.
 | `stats.dlspeed` | integer | Sum of `info.dlspeed` across all torrents (bytes/s) | `10485760` (10 MB/s) |
 | `stats.upspeed` | integer | Sum of `info.upspeed` across all torrents (bytes/s) | `2097152` (2 MB/s) |
 | `stats.seeds` | integer | Sum of `info.num_seeds` (connected seeds) across all torrents | `340` |
-| `stats.peers` | integer | Sum of `info.num_leechs` (connected peers) across all torrents | `58` |
+| `stats.leechs` | integer | Sum of `info.num_leechs` (connected leechers) across all torrents | `58` |
 
 **Missing keys default to `0`, not an error.** `stats.state.forcedUP`
 resolves to `0` when nothing is currently `forcedUP` — it's never `None` or a
@@ -462,13 +462,21 @@ string on the same `/torrents/info` response `info.*`/`stats.state`/
 uses) and tallied in the same in-memory pass — no per-torrent API call like
 `trackers.*`/`files.*` require.
 
-`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` are also free
+`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` are also free
 for the same reason — they're plain sums over fields already present on
 each torrent from the initial fetch, not a new API call. They are **not**
 the same figures as `transfer.dl_info_speed`/`transfer.up_info_speed`:
 those come from qBittorrent's own global transfer counters (which include
 protocol overhead and DHT/PeX/LSD traffic), while `stats.*` only totals
 the torrents this run actually evaluated.
+
+**Naming note:** `stats.seeds`/`stats.leechs` are named after the
+underlying qBittorrent API fields they sum (`info.num_seeds`/
+`info.num_leechs`), not the qBittorrent Web UI's "Seeds"/"Peers" column
+labels. This is deliberate — `properties.peers` is a *different* concept
+(total connected peers on a single torrent, from `/torrents/properties`),
+so naming this field `stats.peers` would have made it easy to mistake for
+a fleet-wide sum of that instead of what it actually sums, `num_leechs`.
 
 **Use Cases:**
 

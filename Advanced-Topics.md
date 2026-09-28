@@ -62,7 +62,7 @@ rule's condition in that same run still reflects the count from *before*
 that force-start happened — the torrent hasn't been re-counted mid-run.
 The same applies to `stats.category.*` and `stats.tag.*` if an earlier
 rule's `set_category`/`add_tags` action changes a torrent's category or tags,
-and to `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` if an
+and to `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` if an
 earlier action changes a torrent's transfer state (e.g. `pause`/`force_start`)
 within the same run.
 

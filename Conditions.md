@@ -440,7 +440,7 @@ other namespace only ever sees the one torrent being evaluated.
   value: 10
 ```
 
-`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` swap a count for
+`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` swap a count for
 a sum, for throughput-based guards instead of state/category/tag caps:
 
 ```yaml

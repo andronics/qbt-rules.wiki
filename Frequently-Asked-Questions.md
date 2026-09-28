@@ -226,7 +226,7 @@ A: A string with one of 19 possible values (`downloading`, `stalledUP`, `error`,
 
 #### Q: Can I condition on something across all torrents, not just the one being evaluated?
 
-A: Yes, via the `stats.*` namespace — `stats.state.<state>`, `stats.category.<category>`, `stats.tag.<tag>`, `stats.total`, and the fleet-wide sums `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.peers` all give you aggregates computed once per run at zero extra API cost. For example, capping how many torrents can be actively uploading at once:
+A: Yes, via the `stats.*` namespace — `stats.state.<state>`, `stats.category.<category>`, `stats.tag.<tag>`, `stats.total`, and the fleet-wide sums `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` all give you aggregates computed once per run at zero extra API cost. For example, capping how many torrents can be actively uploading at once:
 
 ```yaml
 - field: stats.state.uploading
