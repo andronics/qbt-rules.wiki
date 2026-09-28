@@ -46,6 +46,27 @@ if torrent["trackers.url"] contains "private":
        value: '(?i).*(1080p|2160p).*'
    ```
 
+#### `stats.*` Snapshot Semantics
+
+`stats.*` ([Available-Fields](Available-Fields#aggregate-statistics)) isn't
+cached the way `trackers.*`/`transfer.*`/etc are — there's no API call to
+cache in the first place. It's a `Counter` built once, in-process, from the
+same torrent list the engine already fetched to know what to iterate over.
+
+That "once" matters: the snapshot is taken **before the first rule runs**,
+not recomputed as later rules execute. If an earlier rule in the same run
+force-starts a queued torrent, `stats.count_by_state.queuedDL` for a *later*
+rule's condition in that same run still reflects the count from *before*
+that force-start happened — the torrent hasn't been re-counted mid-run.
+
+This is intentional, not a bug: live recomputation would mean re-deriving
+(or re-fetching) counts before every rule instead of once per run, which
+defeats the "zero extra API calls" point of the feature. If you need a rule
+to react to another rule's state change within the same run, condition on
+the torrent's own `info.*` fields (which *are* refreshed after an action —
+see the per-torrent cache note above) rather than on `stats.*`. Across
+separate runs, `stats.*` is always current as of that run's torrent fetch.
+
 #### Rule Ordering
 
 Rules execute top-to-bottom. Order matters for performance:

@@ -224,6 +224,18 @@ A: They compare a Unix timestamp field against a **human-readable duration strin
 
 A: A string with one of 19 possible values (`downloading`, `stalledUP`, `error`, `metaDL`, and so on) — see [Available Fields](Available-Fields#core-torrent-data) for the complete, authoritative list rather than a second copy here that can drift out of sync.
 
+#### Q: Can I condition on something across all torrents, not just the one being evaluated?
+
+A: Yes, via the `stats.*` namespace — `stats.count_by_state.<state>`, `stats.count_by_category.<category>`, and `stats.total` give you aggregate counts computed once per run at zero extra API cost. For example, capping how many torrents can be actively uploading at once:
+
+```yaml
+- field: stats.count_by_state.uploading
+  operator: "<"
+  value: 5
+```
+
+A missing state/category (nothing currently in it) resolves to `0`, not an error. See [Available Fields](Available-Fields#aggregate-statistics) for the full field list and [Conditions](Conditions#fleet-wide-conditions-with-statsstar) for a worked example — including the snapshot caveat: `stats.*` reflects torrent state as of the start of the run, not live changes made by earlier rules in that same run.
+
 ### Context Questions
 
 #### Q: How often do scheduled context jobs run?

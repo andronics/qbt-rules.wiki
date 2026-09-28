@@ -395,6 +395,49 @@ conditions:
 
 **Performance Note:** Nested conditions are evaluated depth-first. Place cheaper conditions (e.g., `info.*` fields) at outer levels when possible.
 
+### Fleet-Wide Conditions with `stats.*`
+
+Every field seen so far is scoped to the single torrent a rule is currently
+evaluating. `stats.*` ([Available-Fields](Available-Fields#aggregate-statistics))
+is the exception — it's an aggregate count across **all** torrents for this
+run, so a condition can gate on "how many torrents are already in state X"
+rather than only on the current torrent's own state.
+
+**Example: force-start queued public torrents, capped at N concurrently uploading**
+
+```yaml
+conditions:
+  all:
+    - field: info.state
+      operator: "=="
+      value: queuedUP
+    - field: trackers.url
+      operator: not_contains
+      value: ".private"
+    - any:
+        - field: stats.count_by_state.uploading
+          operator: "<"
+          value: 5
+        - field: stats.count_by_state.forcedUP
+          operator: "<"
+          value: 5
+actions:
+  - type: force_start
+# Match: torrent is queued to seed, isn't on a private tracker, and fewer
+# than 5 torrents are already uploading/forcedUP fleet-wide
+```
+
+Without `stats.*` there's no way to express the count-based guard — every
+other namespace only ever sees the one torrent being evaluated.
+
+**Remember the snapshot caveat:** `stats.*` is computed once, before any
+rule in the run executes, and is **not** updated by actions earlier rules
+take in that same run (see
+[Advanced-Topics](Advanced-Topics#stats-snapshot-semantics)). If this rule's
+`force_start` action pushes the `uploading` count past your cap, a second
+rule later in the *same* run checking `stats.count_by_state.uploading` won't
+see that increment — it'll see next run's fetch instead.
+
 ### Operator Reference
 
 **Equality Operators**
