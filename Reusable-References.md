@@ -31,7 +31,7 @@ rules:
       - $ref: actions.tag-and-categorize
 ```
 
-There are exactly three groups under `refs:` — `vars`, `conditions`, and `actions`. Each is a flat mapping of a name you choose to the reusable content.
+The main groups under `refs:` are `vars`, `conditions`, and `actions` — each a flat mapping of a name you choose to the reusable content. A fourth, optional group, `meta` (v0.7+), holds descriptive metadata about your `conditions`/`actions` blocks rather than content the engine evaluates — see [below](#metadata-refsmeta).
 
 ### Variables (`refs.vars` + `${vars.x}`)
 
@@ -142,6 +142,36 @@ Use it with `$ref: actions.<name>` as an entry in a rule's `actions:` list:
 ```
 
 Because an actions ref resolves to a *list* rather than a single action, it's spliced into the surrounding `actions:` list in place — the three actions inside `tag-and-categorize` above run as three ordinary sequential actions, not as one nested list-shaped action (which the engine wouldn't know how to execute). Prior to a fix in v0.5.4, this splicing didn't happen correctly; if you're running an older build, upgrade before relying on multi-action refs.
+
+### Metadata (`refs.meta`)
+
+`refs.meta` (v0.7+) holds optional descriptive information about your
+`conditions`/`actions` blocks — a description, tags for organizing a large
+block library, whatever a future tool wants — keyed the same way as the
+blocks themselves:
+
+```yaml
+refs:
+  conditions:
+    public-tracker:
+      field: trackers.url
+      operator: not_contains
+      value: ".private"
+  meta:
+    conditions:
+      public-tracker:
+        description: "Matches when none of a torrent's trackers are private/gated"
+        tags: [tracker]
+```
+
+Unlike `vars`/`conditions`/`actions`, nothing under `meta` is read during
+`$ref:` expansion or rule evaluation — `$ref: conditions.public-tracker`
+still resolves to exactly the condition body above, completely unaffected by
+whether a matching `meta` entry exists. It's pure storage, there for
+external tooling (see [Extending-the-Engine](Extending-the-Engine#programmatic-hooks-for-external-tooling-v07)
+for the read API) to build a block-library view on top of, without qbt-rules
+itself needing to interpret it. Leaving it out entirely is the same as
+today — every rule/ref you've already written keeps working unchanged.
 
 ### Type Checking Between Groups
 

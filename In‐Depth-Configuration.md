@@ -32,6 +32,7 @@
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
 | | `http_access` | boolean | `false` | Log every HTTP request (including health checks) — noisy, off by default |
+| *(top-level)* | `version` | integer | `1` | Schema marker (v0.7+), read via `config.get('version', 1)`. Not consulted by qbt-rules today — a forward-compat hook for future migrations. Safe to leave as-is |
 
 **Example config.yml:**
 
@@ -162,13 +163,17 @@ The `rules.yml` file defines automation rules, and optionally a `refs:` block (s
 **File Structure:**
 
 ```yaml
+version: 1       # optional — schema marker, see below
+
 refs:            # optional — see Reusable References
   vars: {}
   conditions: {}
   actions: {}
+  meta: {}       # optional (v0.7+) — descriptive metadata for conditions/actions blocks
 
 rules:
-  - name: "Descriptive rule name"
+  - id: stable-identifier   # optional (v0.7+) — see below
+    name: "Descriptive rule name"
     enabled: true
     stop_on_match: false
     context: manual   # optional — see Contexts
@@ -185,12 +190,17 @@ rules:
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
+| `id` | string | No | *(falls back to `name`)* | Stable identifier (v0.7+) that survives renaming `name` — see [Rules-Architecture](Rules-Architecture#rule-identity-id-vs-name) |
 | `name` | string | **Yes** | - | Human-readable rule name for logs |
 | `enabled` | boolean | No | `true` | Set to `false` to disable the rule without deleting it |
 | `stop_on_match` | boolean | No | `false` | If true, matched torrents skip remaining rules |
 | `context` | string or list | No | *(none — runs regardless of context)* | Sibling of `conditions`/`actions`, **not** nested inside `conditions`. See [Contexts](Contexts) |
 | `conditions` | object or list | **Yes** | - | Conditions object (see below). Must be present — use `{}` for an unconditional rule, not a blank/null value |
 | `actions` | list | **Yes** | - | List of actions to execute |
+
+A top-level `version:` key (a sibling of `refs:`/`rules:`, v0.7+) is a schema
+marker, read via `Config.rules_version` and defaulting to `1` when absent —
+not consulted by qbt-rules today, purely a forward-compat hook.
 
 **Conditions Object:**
 

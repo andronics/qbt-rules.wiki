@@ -47,6 +47,53 @@ actions:
 
 The four built-in priority actions (`increase_priority`, `decrease_priority`, `set_top_priority`, `set_bottom_priority` — see [Actions](Actions)) are implemented the same way and are a good reference for the pattern.
 
+### Programmatic Hooks for External Tooling (v0.7+)
+
+A few additive, opt-in extension points exist specifically for code built
+*on top of* qbt-rules (a custom dashboard, a rule-preview tool, etc.) rather
+than for `rules.yml` itself. None of these change behavior unless you
+explicitly use them.
+
+**Condition evaluation trace** — `ConditionEvaluator.evaluate()` takes an
+optional `trace` list. Pass one in and it's populated with a record per
+leaf condition actually evaluated (`{'field', 'operator', 'value', 'actual',
+'passed'}`), in evaluation order:
+
+```python
+trace = []
+matched = evaluator.evaluate(torrent, rule['conditions'], current_context, rule.get('context'), trace=trace)
+# trace == [{'field': 'info.state', 'operator': '==', 'value': 'queuedUP', 'actual': 'queuedUP', 'passed': True}, ...]
+```
+
+Short-circuiting is unchanged either way — an `all:` block still stops at
+the first failing condition, so conditions after that point never appear in
+the trace, same as they never ran without one. This is the basis for a
+"preview this rule against the live fleet" feature: run `evaluate()` once
+per torrent with dry-run intent, with a fresh `trace` list each time, and
+you get a full pass/fail breakdown for free.
+
+**Reusable-block metadata** — `RuleResolver.get_block_meta(kind, name)`
+reads an optional `refs.meta.conditions.<name>`/`refs.meta.actions.<name>`
+entry (`kind` is `'conditions'` or `'actions'`), returning `{}` if none was
+defined. This is pure descriptive storage — `$ref` resolution itself never
+reads it — meant for a block-library UI to store/display a description or
+tags on a reusable condition/action block:
+
+```yaml
+refs:
+  conditions:
+    public-tracker: { field: trackers.url, operator: not_contains, value: ".private" }
+  meta:
+    conditions:
+      public-tracker: { description: "Matches non-private trackers", tags: [tracker] }
+```
+
+**Per-rule job history** — `RuleStats.by_rule` (surfaced in a completed
+job's `result.by_rule` via the HTTP API — see
+[HTTP-API-Reference](HTTP-API-Reference#get-apijobsjob_id)) breaks the
+existing aggregate counters down per rule, keyed by each rule's `id` if set,
+else its `name` (see [Rules-Architecture](Rules-Architecture#rule-identity-id-vs-name)).
+
 ### Building and Deploying Your Changes
 
 qbt-rules is Docker-only distribution — there's no `pip install qbt-rules` path for end users, so a code change doesn't ship until it's baked into an image. To run modified code:

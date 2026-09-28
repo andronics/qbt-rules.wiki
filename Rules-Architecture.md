@@ -31,6 +31,30 @@ flowchart TD
 
 **Reference Resolution:** If `rules.yml` has a `refs:` block, every rule's `conditions:`/`actions:` is expanded before evaluation — `$ref: conditions.name`/`$ref: actions.name` are replaced with the structure they point to, and `${vars.x}` placeholders are substituted with their values. This happens once per rule, per job, before that rule is checked against any torrent. See [Reusable References](Reusable-References) for the full mechanics.
 
+### Rule Identity: `id` vs `name`
+
+A rule's `name:` is required and is what you see in logs, but it's just a
+display label — nothing stops you from renaming it. As of v0.7, a rule can
+optionally also set `id:`, a value that's meant to stay constant across
+renames:
+
+```yaml
+rules:
+  - id: force-start-public-capped     # optional, stable
+    name: "Force-start queued public torrents"  # can change freely
+    conditions: ...
+    actions: ...
+```
+
+Wherever qbt-rules needs to identify *which* rule something is about — today,
+that's just the per-rule breakdown in a job's result (`by_rule` — see
+[HTTP-API-Reference](HTTP-API-Reference#get-apijobsjob_id)) — it uses `id` if
+the rule has one, falling back to `name` otherwise. A rule with no `id` keeps
+working exactly as before; nothing requires you to add one. It matters once
+something starts *tracking* a rule over time (job history, a future rule
+editor) — renaming a rule with a stable `id` doesn't orphan that history,
+where renaming an `id`-less rule (tracked by `name`) starts a new one.
+
 ### Condition Evaluation Logic
 
 Rules support three logical groups that can be combined:
