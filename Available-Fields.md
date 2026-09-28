@@ -12,7 +12,7 @@ qbt-rules provides access to 9 different API endpoint categories through dot not
 | `webseeds.*` | /torrents/webseeds | 1 per torrent | Per execution | Web seed sources (collection) |
 | `transfer.*` | /transfer/info | 1 total (global) | Per execution | Global transfer statistics |
 | `app.*` | /app/preferences | 1 total (global) | Per execution | Application preferences |
-| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run (snapshot) | Aggregate torrent counts by state/category |
+| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run (snapshot) | Aggregate torrent counts by state/category/tag |
 
 **Performance Notes:**
 - **info.***: Already loaded, use freely
@@ -437,34 +437,48 @@ snapshot-timing details.
 | Field | Type | Description | Example Values |
 |-------|------|--------------|-----------------|
 | `stats.total` | integer | Total torrent count for this run | `142` |
-| `stats.count_by_state.<state>` | integer | Torrents currently in `<state>` (any [`info.state`](#core-torrent-data) value) | `stats.count_by_state.queuedUP` → `12` |
-| `stats.count_by_category.<category>` | integer | Torrents currently in category `<category>` | `stats.count_by_category.movies` → `37` |
+| `stats.state.<state>` | integer | Torrents currently in `<state>` (any [`info.state`](#core-torrent-data) value) | `stats.state.queuedUP` → `12` |
+| `stats.category.<category>` | integer | Torrents currently in category `<category>` | `stats.category.movies` → `37` |
+| `stats.tag.<tag>` | integer | Torrents carrying tag `<tag>` (a torrent with multiple tags counts toward each) | `stats.tag.private` → `28` |
 
-**Missing keys default to `0`, not an error.** `stats.count_by_state.forcedUP`
+**Missing keys default to `0`, not an error.** `stats.state.forcedUP`
 resolves to `0` when nothing is currently `forcedUP` — it's never `None` or a
 `FieldError` — so it works directly with the existing numeric operators
 (`<`, `>=`, `==`, etc.) with no extra null-handling in your condition.
 Torrents with no category (`info.category == ""`) are excluded from
-`count_by_category` entirely (there is no `stats.count_by_category.` key for
-the empty string) — use `stats.total` minus the sum of your known categories
-if you need that count.
+`stats.category` entirely (there is no `stats.category.` key for the empty
+string) — use `stats.total` minus the sum of your known categories if you
+need that count. Likewise, a torrent with no tags contributes nothing to
+`stats.tag`.
+
+`stats.tag.*` costs nothing extra either, despite counting a collection
+field: qBittorrent already returns each torrent's tags as a comma-separated
+string on the same `/torrents/info` response `info.*`/`stats.state`/
+`stats.category` read from, so it's parsed (via the same helper `info.tags`
+uses) and tallied in the same in-memory pass — no per-torrent API call like
+`trackers.*`/`files.*` require.
 
 **Use Cases:**
 
 ```yaml
 # Cap how many torrents can be actively uploading at once
-- field: stats.count_by_state.uploading
+- field: stats.state.uploading
   operator: "<"
   value: 5
 
 # Only run a rule when nothing at all is queued to download
-- field: stats.count_by_state.queuedDL
+- field: stats.state.queuedDL
   operator: ==
   value: 0
+
+# Skip a rule once too many torrents already carry a given tag
+- field: stats.tag.manual-review
+  operator: "<"
+  value: 10
 
 # Reference the fleet-wide count in a notify message
 # (works the same as ${info.*}/${trackers.*} templating)
 - type: notify
   params:
-    message: "${stats.count_by_state.queuedUP} torrents queued to seed (${stats.total} total)"
+    message: "${stats.state.queuedUP} torrents queued to seed (${stats.total} total)"
 ```

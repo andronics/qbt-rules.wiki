@@ -55,9 +55,11 @@ same torrent list the engine already fetched to know what to iterate over.
 
 That "once" matters: the snapshot is taken **before the first rule runs**,
 not recomputed as later rules execute. If an earlier rule in the same run
-force-starts a queued torrent, `stats.count_by_state.queuedDL` for a *later*
+force-starts a queued torrent, `stats.state.queuedDL` for a *later*
 rule's condition in that same run still reflects the count from *before*
 that force-start happened — the torrent hasn't been re-counted mid-run.
+The same applies to `stats.category.*` and `stats.tag.*` if an earlier
+rule's `set_category`/`add_tags` action changes a torrent's category or tags.
 
 This is intentional, not a bug: live recomputation would mean re-deriving
 (or re-fetching) counts before every rule instead of once per run, which

@@ -415,10 +415,10 @@ conditions:
       operator: not_contains
       value: ".private"
     - any:
-        - field: stats.count_by_state.uploading
+        - field: stats.state.uploading
           operator: "<"
           value: 5
-        - field: stats.count_by_state.forcedUP
+        - field: stats.state.forcedUP
           operator: "<"
           value: 5
 actions:
@@ -430,12 +430,22 @@ actions:
 Without `stats.*` there's no way to express the count-based guard — every
 other namespace only ever sees the one torrent being evaluated.
 
+`stats.tag.<tag>` works the same way for tag-based caps:
+
+```yaml
+# Only auto-tag a torrent for manual review if fewer than 10 are already
+# waiting on one
+- field: stats.tag.manual-review
+  operator: "<"
+  value: 10
+```
+
 **Remember the snapshot caveat:** `stats.*` is computed once, before any
 rule in the run executes, and is **not** updated by actions earlier rules
 take in that same run (see
 [Advanced-Topics](Advanced-Topics#stats-snapshot-semantics)). If this rule's
 `force_start` action pushes the `uploading` count past your cap, a second
-rule later in the *same* run checking `stats.count_by_state.uploading` won't
+rule later in the *same* run checking `stats.state.uploading` won't
 see that increment — it'll see next run's fetch instead.
 
 ### Operator Reference
