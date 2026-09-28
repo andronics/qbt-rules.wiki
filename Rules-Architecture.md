@@ -31,29 +31,54 @@ flowchart TD
 
 **Reference Resolution:** If `rules.yml` has a `refs:` block, every rule's `conditions:`/`actions:` is expanded before evaluation — `$ref: conditions.name`/`$ref: actions.name` are replaced with the structure they point to, and `${vars.x}` placeholders are substituted with their values. This happens once per rule, per job, before that rule is checked against any torrent. See [Reusable References](Reusable-References) for the full mechanics.
 
-### Rule Identity: `id` vs `name`
+### Rule Identity: `id` and `meta.description`
 
-A rule's `name:` is required and is what you see in logs, but it's just a
-display label — nothing stops you from renaming it. As of v0.7, a rule can
-optionally also set `id:`, a value that's meant to stay constant across
-renames:
+Every rule requires a short, unique `id:` — this is the rule's stable
+identity, used wherever qbt-rules needs to identify *which* rule something
+is about (the per-rule breakdown in a job's result, `by_rule` — see
+[HTTP-API-Reference](HTTP-API-Reference#get-apijobsjob_id) — and
+`${rule.id}` in notify templates, see below).
 
 ```yaml
 rules:
-  - id: force-start-public-capped     # optional, stable
-    name: "Force-start queued public torrents"  # can change freely
+  - id: force-start-public-capped
+    meta:
+      description: "Force-start queued public torrents, capped at 5 uploading"
     conditions: ...
     actions: ...
 ```
 
-Wherever qbt-rules needs to identify *which* rule something is about — today,
-that's just the per-rule breakdown in a job's result (`by_rule` — see
-[HTTP-API-Reference](HTTP-API-Reference#get-apijobsjob_id)) — it uses `id` if
-the rule has one, falling back to `name` otherwise. A rule with no `id` keeps
-working exactly as before; nothing requires you to add one. It matters once
-something starts *tracking* a rule over time (job history, a future rule
-editor) — renaming a rule with a stable `id` doesn't orphan that history,
-where renaming an `id`-less rule (tracked by `name`) starts a new one.
+`id` is deliberately terse and stable — a slug, not a sentence — because
+renaming it starts a new identity: any job history/stats tracked under the
+old `id` don't carry over to the new one. Duplicate `id`s across rules are
+rejected at load time (a silent collision would merge two different rules'
+`by_rule` entries under one key).
+
+For the human-readable text `id` intentionally isn't good at, set the
+optional `meta.description` on the rule. It's used in logs, the read-only
+dashboard, and CLI output (`--list-rules`) whenever present, falling back to
+`id` when it isn't:
+
+```yaml
+rules:
+  - id: force-start-public-capped
+    meta:
+      description: "Force-start queued public torrents, capped at 5 uploading"
+```
+
+This is a *different* `meta` from `refs.meta.conditions.*`/
+`refs.meta.actions.*` (see [Reusable-References](Reusable-References#metadata-refsmeta))
+— that one describes a reusable `$ref` block; this one is a sibling field
+directly on a rule, describing the rule itself. Both exist for the same
+reason (giving future tooling somewhere to read/write a description) but
+they're unrelated namespaces that happen to share a name.
+
+**Prior to v0.7** rules used a required `name:` field instead, and `id`
+was optional. `name` no longer exists — see the
+[CHANGELOG](https://github.com/andronics/qbt-rules/blob/main/CHANGELOG.md)
+if you're upgrading a `rules.yml` written against an older version;
+every `- name: "..."` becomes `- id: <slug>` with the old text moved to
+`meta.description`.
 
 ### Condition Evaluation Logic
 

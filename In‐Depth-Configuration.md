@@ -172,8 +172,9 @@ refs:            # optional — see Reusable References
   meta: {}       # optional (v0.7+) — descriptive metadata for conditions/actions blocks
 
 rules:
-  - id: stable-identifier   # optional (v0.7+) — see below
-    name: "Descriptive rule name"
+  - id: stable-slug-identifier
+    meta:
+      description: "Descriptive, human-readable text for logs/dashboard"
     enabled: true
     stop_on_match: false
     context: manual   # optional — see Contexts
@@ -190,8 +191,8 @@ rules:
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `id` | string | No | *(falls back to `name`)* | Stable identifier (v0.7+) that survives renaming `name` — see [Rules-Architecture](Rules-Architecture#rule-identity-id-vs-name) |
-| `name` | string | **Yes** | - | Human-readable rule name for logs |
+| `id` | string | **Yes** | - | Short, unique, stable identifier — see [Rules-Architecture](Rules-Architecture#rule-identity-id-and-metadescription). Enforced unique at load time |
+| `meta.description` | string | No | *(falls back to `id`)* | Human-readable text for logs/dashboard/CLI. `meta` itself is optional |
 | `enabled` | boolean | No | `true` | Set to `false` to disable the rule without deleting it |
 | `stop_on_match` | boolean | No | `false` | If true, matched torrents skip remaining rules |
 | `context` | string or list | No | *(none — runs regardless of context)* | Sibling of `conditions`/`actions`, **not** nested inside `conditions`. See [Contexts](Contexts) |
@@ -255,16 +256,16 @@ Rules execute **top to bottom** in the order they appear in `rules.yml`. This pr
 ```yaml
 rules:
   # 1. Block unwanted content first (stops further processing)
-  - name: "Block archives"
+  - id: block-archives
     stop_on_match: true
     # ...
 
   # 2. Then categorize
-  - name: "Categorize movies"
+  - id: categorize-movies
     # ...
 
   # 3. Finally cleanup
-  - name: "Remove old completed"
+  - id: remove-old-completed
     # ...
 ```
 
@@ -284,7 +285,7 @@ When `stop_on_match: true` and a torrent matches the rule:
 
 ```yaml
 rules:
-  - name: "Block unwanted"
+  - id: block-unwanted
     stop_on_match: true  # Matched torrents stop here
     conditions:
       any:
@@ -294,7 +295,7 @@ rules:
     actions:
       - type: stop
 
-  - name: "Categorize all"  # Blocked torrents never reach this rule
+  - id: categorize-all  # Blocked torrents never reach this rule
     # ...
 ```
 

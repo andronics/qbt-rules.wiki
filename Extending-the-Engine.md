@@ -91,8 +91,8 @@ refs:
 **Per-rule job history** — `RuleStats.by_rule` (surfaced in a completed
 job's `result.by_rule` via the HTTP API — see
 [HTTP-API-Reference](HTTP-API-Reference#get-apijobsjob_id)) breaks the
-existing aggregate counters down per rule, keyed by each rule's `id` if set,
-else its `name` (see [Rules-Architecture](Rules-Architecture#rule-identity-id-vs-name)).
+existing aggregate counters down per rule, keyed by each rule's required `id`
+(see [Rules-Architecture](Rules-Architecture#rule-identity-id-and-metadescription)).
 
 ### Building and Deploying Your Changes
 

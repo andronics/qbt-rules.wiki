@@ -85,14 +85,14 @@ A **completed** job's `result` (v0.7+) looks like:
   "errors": 0,
   "dry_run": false,
   "by_rule": {
-    "Force-start queued public torrents": { "matched": 2, "actions_executed": 2, "actions_skipped": 0, "errors": 0 },
-    "Tag private tracker torrents": { "matched": 2, "actions_executed": 1, "actions_skipped": 1, "errors": 0 }
+    "force-start-public-capped": { "matched": 2, "actions_executed": 2, "actions_skipped": 0, "errors": 0 },
+    "tag-private-trackers": { "matched": 2, "actions_executed": 1, "actions_skipped": 1, "errors": 0 }
   }
 }
 ```
 
-`by_rule` is keyed by each rule's `id` if it has one set, otherwise its `name` --
-see [Rules-Architecture](Rules-Architecture#rule-identity-id-vs-name). Every
+`by_rule` is keyed by each rule's `id` --
+see [Rules-Architecture](Rules-Architecture#rule-identity-id-and-metadescription). Every
 enabled rule that ran appears here, even with all-zero counts, if it matched
 nothing; a disabled rule never appears. Jobs completed before v0.7 won't have
 this key at all -- treat its absence the same as an empty object.

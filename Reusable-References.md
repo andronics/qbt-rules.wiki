@@ -24,7 +24,7 @@ refs:
           category: "Movies"
 
 rules:
-  - name: "Tag well-seeded movies"
+  - id: tag-well-seeded-movies
     conditions:
       - $ref: conditions.well-seeded
     actions:
@@ -96,7 +96,7 @@ refs:
 Use it with `$ref: conditions.<name>` inside a rule's `conditions:`. A rule's `conditions:` can be a bare list — each entry is implicitly AND-ed together — which makes mixing refs and inline conditions natural:
 
 ```yaml
-- name: "Force-seed under-ratio private torrents"
+- id: force-seed-under-ratio-private
   conditions:
     - $ref: conditions.private-tracker
     - none:
@@ -130,7 +130,7 @@ refs:
 Use it with `$ref: actions.<name>` as an entry in a rule's `actions:` list:
 
 ```yaml
-- name: "Auto-organize HD imports"
+- id: auto-organize-hd-imports
   context: torrent-imported
   conditions:
     - field: info.name
@@ -170,8 +170,16 @@ still resolves to exactly the condition body above, completely unaffected by
 whether a matching `meta` entry exists. It's pure storage, there for
 external tooling (see [Extending-the-Engine](Extending-the-Engine#programmatic-hooks-for-external-tooling-v07)
 for the read API) to build a block-library view on top of, without qbt-rules
-itself needing to interpret it. Leaving it out entirely is the same as
-today — every rule/ref you've already written keeps working unchanged.
+itself needing to interpret it. Leaving `refs.meta` out entirely is fine —
+every `$ref` block you've already written keeps resolving exactly the same.
+
+**Don't confuse this with a rule's own `meta.description`** (see
+[Rules-Architecture](Rules-Architecture#rule-identity-id-and-metadescription))
+— that's a sibling field directly on a `rules:` entry, describing the rule
+itself (and *is* required-adjacent, since it's the recommended place for the
+human-readable text a rule's required `id` deliberately isn't). `refs.meta`
+here is a completely separate, fully optional namespace under `refs:`,
+describing reusable `conditions`/`actions` blocks instead.
 
 ### Type Checking Between Groups
 
