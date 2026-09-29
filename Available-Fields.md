@@ -12,7 +12,7 @@ qbt-rules provides access to 9 different API endpoint categories through dot not
 | `webseeds.*` | /torrents/webseeds | 1 per torrent | Per execution | Web seed sources (collection) |
 | `transfer.*` | /transfer/info | 1 total (global) | Per execution | Global transfer statistics |
 | `app.*` | /app/preferences | 1 total (global) | Per execution | Application preferences |
-| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run (snapshot) | Aggregate torrent counts/sums (state, category, tag, speeds, seeds/peers) |
+| `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run, live-updated as actions execute (`state`/`tag`/`category`/`total` only — see below) | Aggregate torrent counts/sums (state, category, tag, speeds, seeds/leechs) |
 
 **Performance Notes:**
 - **info.***: Already loaded, use freely
@@ -426,13 +426,15 @@ qBittorrent application settings.
 
 ### Aggregate Statistics
 
-**Zero API calls — computed once per run from the already-fetched torrent list**
+**Zero API calls — computed once per run from the already-fetched torrent list, then kept live as actions execute**
 
 Unlike every other namespace, `stats.*` isn't a 1:1 mirror of a qBittorrent API
 endpoint. It's built in-process over all torrents the engine already fetched
-at the start of the run, so it costs nothing extra. See
-[Advanced-Topics](Advanced-Topics#stats-snapshot-semantics) for the
-snapshot-timing details.
+at the start of the run, so it costs nothing extra. `stats.state.*`/
+`stats.tag.*` (and `stats.total`/`stats.category.*` on deletion) update live
+as rules act on torrents within the same run — see
+[Advanced-Topics](Advanced-Topics#stats-snapshot-semantics) for exactly what
+that does and doesn't cover.
 
 | Field | Type | Description | Example Values |
 |-------|------|--------------|-----------------|

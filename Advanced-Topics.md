@@ -51,28 +51,40 @@ if torrent["trackers.url"] contains "private":
 `stats.*` ([Available-Fields](Available-Fields#aggregate-statistics)) isn't
 cached the way `trackers.*`/`transfer.*`/etc are — there's no API call to
 cache in the first place. It's built once, in-process (`Counter`s for
-`state`/`category`/`tag`, plain sums for `dlspeed`/`upspeed`/`seeds`/`peers`),
+`state`/`category`/`tag`, plain sums for `dlspeed`/`upspeed`/`seeds`/`leechs`),
 from the same torrent list the engine already fetched to know what to
 iterate over.
 
-That "once" matters: the snapshot is taken **before the first rule runs**,
-not recomputed as later rules execute. If an earlier rule in the same run
-force-starts a queued torrent, `stats.state.queuedDL` for a *later*
-rule's condition in that same run still reflects the count from *before*
-that force-start happened — the torrent hasn't been re-counted mid-run.
-The same applies to `stats.category.*` and `stats.tag.*` if an earlier
-rule's `set_category`/`add_tags` action changes a torrent's category or tags,
-and to `stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` if an
-earlier action changes a torrent's transfer state (e.g. `pause`/`force_start`)
-within the same run.
+**As of v0.7.1**, that initial snapshot is kept live for the rest of the run:
+after each successful, non-skipped action, the engine diffs the acted-on
+torrent's `state`/`tags` before and after and adjusts `stats.state.*`/
+`stats.tag.*` (and `stats.total`/`stats.category.*` on deletion) accordingly
+— no extra API call, since the diff is computed from the same per-torrent
+refresh the engine already does after every action. So if an earlier rule in
+the same run force-starts a queued torrent, `stats.state.queuedDL` for a
+*later* rule's condition in that same run **does** reflect that change — the
+torrent has already been moved out of the `queuedDL` count and into whatever
+state `force_start` put it in. The same applies to `stats.category.*` and
+`stats.tag.*` after `set_category`/`add_tag`/`remove_tag`.
 
-This is intentional, not a bug: live recomputation would mean re-deriving
-(or re-fetching) counts before every rule instead of once per run, which
-defeats the "zero extra API calls" point of the feature. If you need a rule
-to react to another rule's state change within the same run, condition on
-the torrent's own `info.*` fields (which *are* refreshed after an action —
-see the per-torrent cache note above) rather than on `stats.*`. Across
-separate runs, `stats.*` is always current as of that run's torrent fetch.
+This live-updating is what makes budget-style conditions correct rather than
+approximate — a condition like `stats.tag.force-seeding < 80` can gate a
+`force_start` rule and actually stop admitting torrents once the budget is
+full mid-run, instead of every remaining match in that run passing the same
+stale count. See [Quota-Gated Seed Rotation](Examples#quota-gated-seed-rotation)
+for the full pattern, and [`release_force_start`](Actions#release_force_start)
+for handing a slot back once it's no longer needed.
+
+`stats.dlspeed`/`stats.upspeed`/`stats.seeds`/`stats.leechs` are **not**
+live-updated the same way — those are plain sums over `info.dlspeed`/
+`info.upspeed`/`info.num_seeds`/`info.num_leechs`, which qBittorrent itself
+only updates on its own polling interval, not synchronously in response to
+an action. Treat those four as accurate as of the run's initial torrent
+fetch, same as before v0.7.1.
+
+Across separate runs, `stats.*` is always rebuilt from scratch at the start
+of that run's torrent fetch, regardless of any live updates from a previous
+run.
 
 #### Rule Ordering
 

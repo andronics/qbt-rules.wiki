@@ -10,7 +10,8 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 |--------|-------------|------------|------------|
 | `stop` | Stop/pause torrent | Yes | None |
 | `start` | Start/resume torrent | Yes | None |
-| `force_start` | Force start (bypass queue) | No | None |
+| `force_start` | Force start (bypass queue) | Yes | None |
+| `release_force_start` | Release a force-started torrent back to normal queue management | Yes | None |
 | `recheck` | Recheck torrent files | No | None |
 | `reannounce` | Force reannounce to trackers | No | None |
 | `delete_torrent` | Delete torrent from qBittorrent | No | `delete_files` |
@@ -110,7 +111,7 @@ actions:
 
 **Parameters:** None
 
-**Idempotent:** No (always executes)
+**Idempotent:** Yes (skips if `info.force_start` is already `true`)
 
 **Syntax:**
 
@@ -140,7 +141,48 @@ actions:
     - type: force_start
 ```
 
-**Note:** Use sparingly - bypasses qBittorrent's queue management
+**Note:** Use sparingly - bypasses qBittorrent's queue management. `force_start` is a one-way override on its own — nothing un-sets it later unless a rule explicitly calls `release_force_start`. If you're using `force_start` to enforce a budget (e.g. via [`stats.tag.*`](Available-Fields#aggregate-statistics)), pair it with a `release_force_start` rule so slots free up again — see [Quota-Gated Seed Rotation](Examples#quota-gated-seed-rotation).
+
+### release_force_start
+
+**Description:** Release a force-started torrent back to qBittorrent's normal queue management (the reverse of `force_start`)
+
+**Parameters:** None
+
+**Idempotent:** Yes (skips if `info.force_start` is already `false`)
+
+**Syntax:**
+
+```yaml
+actions:
+  - type: release_force_start
+```
+
+**Use Cases:**
+- Hand a torrent back to the queue once it's met the condition that justified force-starting it (e.g. ratio target reached)
+- Free up a budget slot in a quota-gated rotation scheme once a torrent no longer needs priority
+- Undo a `force_start` applied by an earlier rule without also pausing the torrent
+
+**Example:**
+
+```yaml
+- id: release-seed-quota-when-ratio-met
+  conditions:
+    all:
+      - field: info.tags
+        operator: contains
+        value: "force-seeding"
+      - field: info.ratio
+        operator: ">="
+        value: 1.0
+  actions:
+    - type: release_force_start
+    - type: remove_tag
+      params:
+        tags: [force-seeding]
+```
+
+**Note:** Releasing a torrent doesn't stop or pause it — it just stops overriding qBittorrent's own queue limits for that torrent, so its active/inactive state afterward is decided by qBittorrent's normal queue management again.
 
 ### recheck
 

@@ -322,6 +322,74 @@ This section provides real-world rule examples organised by common use cases.
     - type: force_start
 ```
 
+#### Quota-Gated Seed Rotation
+
+Reserve a share of your active-torrent budget for force-seeding under-ratio
+private torrents, and release the slot once each torrent no longer needs it
+— so force-starting doesn't just accumulate forever. Relies on
+[`stats.tag.*`](Available-Fields#aggregate-statistics) staying live within a
+run (v0.7.1+) so the budget check actually stops admitting new torrents once
+full, instead of admitting every match in one pass — see
+[`stats.*` Snapshot Semantics](Advanced-Topics#stats-snapshot-semantics).
+
+```yaml
+refs:
+  vars:
+    # Static, hand-synced with Session\MaxActiveTorrents in qBittorrent.conf
+    private_seed_budget: 80   # e.g. 80% of MaxActiveTorrents=100
+
+  conditions:
+    under-private-seed-quota:
+      all:
+        - field: stats.tag.force-seeding
+          operator: "<"
+          value: ${vars.private_seed_budget}
+
+    under-seeded-private:
+      all:
+        - field: info.tags
+          operator: contains
+          value: "private"
+        - field: info.ratio
+          operator: "<"
+          value: 1.0
+
+rules:
+  - id: force-seed-under-ratio-private
+    conditions:
+      all:
+        - $ref: conditions.under-seeded-private
+        - $ref: conditions.under-private-seed-quota
+    actions:
+      - type: force_start
+      - type: add_tag
+        params:
+          tags: [force-seeding]
+
+  - id: release-seed-quota-when-ratio-met
+    conditions:
+      all:
+        - field: info.tags
+          operator: contains
+          value: "force-seeding"
+        - field: info.ratio
+          operator: ">="
+          value: 1.0
+    actions:
+      - type: release_force_start
+      - type: remove_tag
+        params:
+          tags: [force-seeding]
+```
+
+The `force-seeding` tag doubles as both the admission marker and the budget
+ledger — `stats.tag.force-seeding` is just "how many torrents currently hold
+a slot," so no separate counter is needed. The same pattern works for any
+other budget (e.g. reserving slots for active downloads): pick a tag, gate
+the admitting rule's `force_start` on `stats.tag.<tag> < budget`, and pair it
+with a release rule that removes the tag and calls `release_force_start`
+once the torrent no longer needs priority.
+
 #### Throttle Old Torrents
 
 ```yaml

@@ -317,6 +317,8 @@ A:
 - **start** - Resume normal downloading/seeding (respects queue limits)
 - **force_start** - Force the torrent to start regardless of queue limits (useful for private trackers or low-seeded content)
 
+`force_start` doesn't undo itself — a torrent stays force-started until a rule explicitly releases it with `release_force_start` (v0.7.1+), which hands it back to normal queue management without stopping/pausing it. See [Quota-Gated Seed Rotation](Examples#quota-gated-seed-rotation) for a pattern that pairs the two.
+
 #### Q: Does `delete_torrent` remove files from disk?
 
 A: By default, yes — `delete_torrent` removes the underlying files unless you explicitly say not to:
