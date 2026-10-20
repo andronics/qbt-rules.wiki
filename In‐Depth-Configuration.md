@@ -28,7 +28,7 @@
 | | `radarr.api_key` | string | *(unset)* | Radarr API key |
 | **metrics** | `enabled` | boolean | `false` | Enable the [Prometheus `/metrics` endpoint](Metrics) — requires `pip install qbt-rules[metrics]` |
 | | `multiproc_dir` | string | `/tmp/qbt-rules-metrics` | Shared directory for `prometheus_client`'s multiprocess mode, required for correct metrics under `server.workers > 1` |
-| **logging** | `level` | string | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| **logging** | `level` | string | `INFO` | Log level for both the console and the log file: `DEBUG`, `INFO`, `WARNING`, `ERROR`. `DEBUG` logs every rule evaluation per torrent, so the file grows quickly |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
 | | `http_access` | boolean | `false` | Log every HTTP request (including health checks) — noisy, off by default |
