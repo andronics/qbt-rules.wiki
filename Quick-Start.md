@@ -17,8 +17,6 @@ cd qbt-rules
 **Create `docker-compose.yml`:**
 
 ```yaml
-version: '3.8'
-
 services:
   qbt-rules:
     image: ghcr.io/andronics/qbt-rules:latest
@@ -40,7 +38,18 @@ services:
       # Queue (SQLite default)
       QBT_RULES_QUEUE_BACKEND: "sqlite"
       QBT_RULES_QUEUE_SQLITE_PATH: "/config/qbt-rules.db"
+
+      # Start in dry-run: rules only log what they would do. Set to "false"
+      # once you've reviewed rules.yml -- the default rules include deletes
+      QBT_RULES_DRY_RUN: "true"
+
+      # User/group the container runs as and that owns ./config
+      # (default 1000:1000; Unraid uses 99:100)
+      # PUID: 1000
+      # PGID: 1000
 ```
+
+The CLI client (`docker exec qbt-rules qbt-rules ...`) uses the server's API key automatically, so one key is enough.
 
 On first run, default configuration files (`config.default.yml` and `rules.default.yml`) are copied automatically into `/config` as `config.yml` and `rules.yml` if those don't already exist — you don't need to fetch example configs yourself before starting the container.
 
@@ -110,6 +119,8 @@ Run the CLI client from inside the server's container — no separate install ne
 # Dry-run mode (see what would happen without making changes)
 docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --wait
 ```
+
+> **Before v0.10.0, `--dry-run` on a client command was ignored and the job ran for real.** On an older version, preview with `QBT_RULES_DRY_RUN: "true"` on the server instead, or upgrade.
 
 **Expected output (job runs, then reports results):**
 ```

@@ -26,6 +26,7 @@ Queue a job for execution.
 |------------------|----------|-------------|
 | `context` | No | Context string to match against rules' `context:` field. Omit for context-agnostic rules only |
 | `hash` | No | Restrict evaluation to a single torrent (its 40-char hex hash) |
+| `dry_run` | No | `true` to run this job in dry-run mode: rules are evaluated and actions logged as "Would …", nothing changes. Accepts `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`; anything else is a `400`. It can only add dry-run: on a server configured for dry-run, every job is dry-run *(v0.10.0+)* |
 | `key` | Yes* | API key (*or use the `X-API-Key` header instead) |
 
 **Response — `202 Accepted`:**
@@ -34,6 +35,7 @@ Queue a job for execution.
   "job_id": "550e8400-e29b-41d4-a716-446655440000",
   "context": "nightly",
   "hash": null,
+  "dry_run": false,
   "status": "pending",
   "created_at": "2026-01-15T10:30:00.123456",
   "started_at": null,
