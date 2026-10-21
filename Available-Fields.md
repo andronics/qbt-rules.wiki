@@ -192,7 +192,7 @@ qbt-rules provides access to 10 field categories through dot notation: 9 from qB
 | `files.name` | string | File path/name within torrent | `"Movie/movie.mkv"`, `"sample.avi"` |
 | `files.size` | integer | File size in bytes | `1073741824` |
 | `files.progress` | float | File download progress (0.0-1.0) | `0.95` |
-| `files.priority` | integer | File priority | `0`=do not download, `1`=normal, `6`=high, `7`=maximum |
+| `files.priority` | integer | File priority (change it with [`set_file_priority`](Actions#set_file_priority)) | `0`=do not download, `1`=normal, `6`=high, `7`=maximum |
 | `files.is_seed` | boolean | File is complete | `true`, `false` |
 | `files.piece_range` | list[int] | Piece range [start, end] | `[0, 500]` |
 

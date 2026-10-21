@@ -25,6 +25,7 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 | `decrease_priority` | Move down one position in the download queue | No | None |
 | `set_top_priority` | Move to the top of the download queue | No | None |
 | `set_bottom_priority` | Move to the bottom of the download queue | No | None |
+| `set_file_priority` | Set the download priority of individual files *(v0.9.0+)* | Yes | `priority`, `pattern` |
 | `notify` | Send an outbound webhook notification | No | `service`, `url`, `message` (or `body`) |
 | `arr_blocklist` | Blocklist a bad download in Sonarr/Radarr, optionally triggering a re-search | No | `service`, `remove_from_client`, `search` |
 
@@ -725,6 +726,70 @@ actions:
         value: "50GB"
   actions:
     - type: set_bottom_priority
+```
+
+### set_file_priority
+
+**Description:** Set the download priority of a torrent's individual files: all of them, or only those whose path matches a pattern. Use it to stop downloading samples, extras or other unwanted files without removing the torrent. *(v0.9.0+)*
+
+Not to be confused with the `*_priority` actions above, which move the whole torrent in the download queue.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `priority` | integer or string | Yes | `0` / `skip` (do not download), `1` / `normal`, `6` / `high`, `7` / `maximum` |
+| `pattern` | string (regex) | No | Only change files whose path within the torrent matches (searched anywhere in the path, as `files.name` reports it). Omit to change every file |
+
+**Idempotent:** Yes. Files already at the requested priority are left alone, and if no matching file needs changing the action is skipped. The new priorities are visible to `files.priority` in later rules of the same run.
+
+**Notes:**
+- Shares the per-run file list with `files.*` conditions, so a rule that matched on `files.name` doesn't fetch it twice.
+- Right after a torrent is added, qBittorrent may not have loaded its file list yet. The action then logs a warning, does nothing, and is retried on the next run. Run it from `torrent-imported` and a scheduled context, or a later context, to be sure it applies.
+- An invalid `priority` or `pattern` is logged as an error when the rule runs and nothing is changed.
+- Setting priority `0` on a file that has already downloaded doesn't delete it from disk; qBittorrent just stops tracking it for completion.
+
+**Syntax:**
+
+```yaml
+# Don't download sample files
+actions:
+  - type: set_file_priority
+    params:
+      priority: skip
+      pattern: '(?i)(^|/)sample'
+
+# Every file at maximum priority
+actions:
+  - type: set_file_priority
+    params:
+      priority: maximum
+```
+
+**Use Cases:**
+- Skip sample files, extras, or `.nfo`/`.txt` clutter
+- Download only the main video in a multi-file release
+- Raise the priority of the first files of a large pack so they finish first
+
+**Example:**
+
+```yaml
+# Skip samples and extras on movie torrents
+- id: skip-movie-extras
+  context: [torrent-imported, hourly]
+  conditions:
+    all:
+      - field: info.category
+        operator: "=="
+        value: movies
+      - field: files.name
+        operator: matches
+        value: '(?i)(^|/)(sample|extras|featurettes)/'
+  actions:
+    - type: set_file_priority
+      params:
+        priority: skip
+        pattern: '(?i)(^|/)(sample|extras|featurettes)/'
 ```
 
 ### notify
