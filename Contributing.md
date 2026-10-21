@@ -1,4 +1,4 @@
-We welcome contributions to qbt-rules!
+We welcome contributions to qbt-rules! Questions and rule help go in [Discussions](https://github.com/andronics/qbt-rules/discussions); bugs and feature requests in [issues](https://github.com/andronics/qbt-rules/issues/new/choose). Issues labelled [`good first issue`](https://github.com/andronics/qbt-rules/labels/good%20first%20issue) are a good place to start.
 
 ### How to Contribute
 
@@ -9,7 +9,7 @@ We welcome contributions to qbt-rules!
    ```
 3. **Install in editable mode:**
    ```bash
-   pip install -e .
+   pip install -e ".[dev]"
    ```
    New to the codebase? [Architecture Internals](Architecture-Internals) maps out which module does what before you start digging through source.
 4. **Make your changes** with clear commit messages:
