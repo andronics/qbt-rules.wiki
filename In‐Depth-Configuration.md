@@ -26,6 +26,9 @@
 | | `sonarr.api_key` | string | *(unset)* | Sonarr API key |
 | | `radarr.url` | string | *(unset)* | Radarr base URL, for the [`arr_blocklist`](Actions#arr_blocklist) action |
 | | `radarr.api_key` | string | *(unset)* | Radarr API key |
+| | `trackie.url` | string | *(unset)* | [trackie](https://github.com/andronics/trackie) base URL, for the [`tracker.*`](Available-Fields#tracker-seeding-stats-trackie) fields |
+| | `trackie.max_age` | duration | `3 hours` | Tracker data older than this counts as missing (seconds or a duration) |
+| | `trackie.timeout` | number | `10` | Seconds for the snapshot request |
 | **metrics** | `enabled` | boolean | `false` | Enable the [Prometheus `/metrics` endpoint](Metrics) — requires `pip install qbt-rules[metrics]` |
 | | `multiproc_dir` | string | `/tmp/qbt-rules-metrics` | Shared directory for `prometheus_client`'s multiprocess mode, required for correct metrics under `server.workers > 1` |
 | **logging** | `level` | string | `INFO` | Log level for both the console and the log file: `DEBUG`, `INFO`, `WARNING`, `ERROR`. `DEBUG` logs every rule evaluation per torrent, so the file grows quickly |
@@ -78,6 +81,8 @@ integrations:
   radarr:
     url: http://radarr:7878
     api_key: your-radarr-api-key-here
+  trackie:
+    url: http://trackie:8080
 
 # Optional -- see Metrics
 metrics:
@@ -117,6 +122,9 @@ There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax i
 | `integrations.sonarr.api_key` | `QBT_RULES_INTEGRATIONS_SONARR_API_KEY` |
 | `integrations.radarr.url` | `QBT_RULES_INTEGRATIONS_RADARR_URL` |
 | `integrations.radarr.api_key` | `QBT_RULES_INTEGRATIONS_RADARR_API_KEY` |
+| `integrations.trackie.url` | `QBT_RULES_INTEGRATIONS_TRACKIE_URL` |
+| `integrations.trackie.max_age` | `QBT_RULES_INTEGRATIONS_TRACKIE_MAX_AGE` |
+| `integrations.trackie.timeout` | `QBT_RULES_INTEGRATIONS_TRACKIE_TIMEOUT` |
 | `metrics.enabled` | `QBT_RULES_METRICS_ENABLED` |
 | `metrics.multiproc_dir` | `QBT_RULES_METRICS_MULTIPROC_DIR` |
 | `logging.level` | `QBT_RULES_LOGGING_LEVEL` |

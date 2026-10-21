@@ -1,6 +1,6 @@
 ### Field Categories Overview
 
-qbt-rules provides access to 9 different API endpoint categories through dot notation.
+qbt-rules provides access to 10 field categories through dot notation: 9 from qBittorrent's API, plus optional tracker-side stats from trackie.
 
 | Category | API Endpoint | API Calls | Cache Scope | Description |
 |----------|--------------|-----------|-------------|-------------|
@@ -13,6 +13,7 @@ qbt-rules provides access to 9 different API endpoint categories through dot not
 | `transfer.*` | /transfer/info | 1 total (global) | Per execution | Global transfer statistics |
 | `app.*` | /app/preferences | 1 total (global) | Per execution | Application preferences |
 | `stats.*` | *(derived, no call)* | **0** (computed from `info.*`) | Per run, live-updated as actions execute (`state`/`tag`/`category`/`total` only — see below) | Aggregate torrent counts/sums (state, category, tag, speeds, seeds/leechs) |
+| `tracker.*` | trackie `/snapshot` *(optional, v0.8.0+)* | 1 total (global), only if a rule uses it | Per execution | Tracker-side seeding stats: H&R status, required seed time, tracker ratio, account ratio |
 
 **Performance Notes:**
 - **info.***: Already loaded, use freely
@@ -508,4 +509,86 @@ a fleet-wide sum of that instead of what it actually sums, `num_leechs`.
 - type: notify
   params:
     message: "${stats.state.queuedUP} torrents queued to seed (${stats.total} total)"
+```
+
+### Tracker Seeding Stats (trackie)
+
+**Requires [trackie](https://github.com/andronics/trackie) and `integrations.trackie.url` (v0.8.0+). One request per execution, shared across all torrents, and only made if a rule uses a `tracker.*` field.**
+
+qBittorrent's ratio and seeding time aren't what a private tracker judges you on. trackie reads each tracker's own Peers and Hit & Run pages, matches every entry to its info hash, and serves the result; `tracker.*` exposes it. qbt-rules has no tracker-specific knowledge: it looks torrents up by hash.
+
+**Fail-safe:** if trackie is unreachable, its data for that tracker is older than `integrations.trackie.max_age`, or the torrent has no record (e.g. a public torrent), the field is **not ready** and the rule is skipped for that torrent on that run, like `files.*` before metadata loads. It never evaluates as false, so a `none:` group can't match by accident and a delete rule can't fire because trackie was down. Using `tracker.*` without `url` set, or an unknown field name, is a configuration error.
+
+**Torrent fields** (from the torrent's own record):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `tracker.status` | string | `required` (seed time still owed), `satisfied`, or `hnr` (listed as a Hit & Run) |
+| `tracker.remaining` | integer | Seconds of seeding still owed; `null` once met |
+| `tracker.seed_time` | integer | Seconds seeded, once the requirement is met |
+| `tracker.uploaded` / `tracker.downloaded` | integer | Bytes, as the tracker counts them |
+| `tracker.ratio` | float | Tracker-side ratio for this torrent |
+| `tracker.gap` | integer | H&R only: bytes still needed to reach 1:1 |
+| `tracker.hnr_seed_time` | integer | H&R only: seconds seeded toward clearing it |
+| `tracker.on_peers` / `tracker.on_hnr` | boolean | Which tracker page(s) list it |
+| `tracker.name` / `tracker.id` | string | The tracker's name and ID for the torrent |
+| `tracker.tracker` | string | Which tracker, as trackie names it (e.g. `ipt`, `td`) |
+| `tracker.match` | string | How the hash was matched: `exact` or `fuzzy` |
+| `tracker.match_source` | string | What made the match (e.g. `sonarr`, `prowlarr`, `name+size`) |
+| `tracker.age` | integer | Seconds since this record's page was fetched |
+
+**Account fields** (for whichever tracker the torrent is on, found from its record, or else from its tracker URLs, so they work for torrents trackie hasn't matched):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `tracker.account.ratio` / `.min_ratio` | float | Account ratio and the site's minimum |
+| `tracker.account.ratio_ok` | boolean | `ratio >= min_ratio` |
+| `tracker.account.hnr_count` / `.hnr_limit` | integer | Current Hit & Runs and the site's limit |
+| `tracker.account.hnr_grace` | integer | Seconds of H&R grace period |
+| `tracker.account.uploaded` / `.downloaded` | integer | Account totals in bytes |
+| `tracker.account.bonus` | float | Bonus points |
+| `tracker.account.seeding` / `.leeching` | integer | The site's active counts |
+| `tracker.account.age` | integer | Seconds since the account data was read |
+
+Durations are plain seconds: compare them with numeric operators. `older_than`/`newer_than` take timestamps, not durations. Full field semantics are on trackie's [Using with qbt-rules](https://github.com/andronics/trackie/wiki/Using-with-qbt-rules) page.
+
+**Use Cases:**
+
+```yaml
+# Only delete what the tracker itself says is done, on an exact hash match
+- field: tracker.status
+  operator: ==
+  value: satisfied
+- field: tracker.match
+  operator: ==
+  value: exact
+
+# Less than a day of required seeding left
+- field: tracker.remaining
+  operator: "<="
+  value: 86400
+
+# Account under the site's minimum ratio
+- field: tracker.account.ratio_ok
+  operator: ==
+  value: false
+
+# Notify once per Hit & Run (tag-gated so it doesn't repeat every run)
+- id: notify-tracker-hnr
+  context: [hourly]
+  conditions:
+    all:
+      - field: tracker.status
+        operator: ==
+        value: hnr
+      - field: info.tags
+        operator: not_contains
+        value: "trackie-hnr"
+  actions:
+    - type: notify
+      params:
+        message: "H&R on ${tracker.tracker}: ${info.name} (tracker ratio ${tracker.ratio})"
+    - type: add_tag
+      params:
+        tags: [trackie-hnr]
 ```
