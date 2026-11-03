@@ -32,8 +32,9 @@ Action types are dispatched from `ActionExecutor` inside the same file. Add a me
 # src/qbt_rules/engine.py, inside ActionExecutor
 def _action_set_priority(self, torrent, params):
     priority = params.get("priority", "normal")
-    self.api.post("/api/v2/torrents/setPriority",
-                   data={"hashes": torrent["hash"], "priority": priority})
+    self.api.post(
+        "/api/v2/torrents/setPriority", data={"hashes": torrent["hash"], "priority": priority}
+    )
 ```
 
 Register it alongside the existing entries in the executor's action-type dispatch map, then use it in rules exactly like a built-in action:
@@ -61,7 +62,9 @@ leaf condition actually evaluated (`{'field', 'operator', 'value', 'actual',
 
 ```python
 trace = []
-matched = evaluator.evaluate(torrent, rule['conditions'], current_context, rule.get('context'), trace=trace)
+matched = evaluator.evaluate(
+    torrent, rule["conditions"], current_context, rule.get("context"), trace=trace
+)
 # trace == [{'field': 'info.state', 'operator': '==', 'value': 'queuedUP', 'actual': 'queuedUP', 'passed': True}, ...]
 ```
 
@@ -96,12 +99,12 @@ existing aggregate counters down per rule, keyed by each rule's required `id`
 
 ### Building and Deploying Your Changes
 
-qbt-rules is Docker-only distribution — there's no `pip install qbt-rules` path for end users, so a code change doesn't ship until it's baked into an image. To run modified code:
+qbt-rules is Docker-only distribution — there's no PyPI package for end users, so a code change doesn't ship until it's baked into an image. To run modified code:
 
 ```bash
 docker build -t qbt-rules:custom .
 ```
 
-Then point your `docker-compose.yml` at `qbt-rules:custom` instead of `ghcr.io/andronics/qbt-rules:latest`. `pip install -e .` is still the right way to iterate locally while developing and running the test suite (see [Contributing](Contributing) and [Testing Guide](Testing-Guide)) — it's just not how the change reaches a running deployment.
+Then point your `compose.yml` at `qbt-rules:custom` instead of `ghcr.io/andronics/qbt-rules:latest`. `uv sync` (an editable install with the dev tools) is still the right way to iterate locally while developing and running the test suite (see [Contributing](Contributing) and [Testing Guide](Testing-Guide)) — it's just not how the change reaches a running deployment.
 
 If you think the change is broadly useful, consider opening a pull request instead of maintaining a private fork — see [Contributing](Contributing) for the workflow, and [Release Process](Release-Process) for how a merged change eventually reaches a tagged image.

@@ -1,46 +1,52 @@
-This page covers how a change on `main` becomes a tagged release and a published Docker image — relevant if you're maintaining a fork or trying to understand why a manually-created tag didn't produce a release.
+# Release Process
 
-### Versioning Scheme
+<!-- Template-owned page: it changes in template-python and arrives with `copier update`.
+     AI assistants: AGENTS.md and .agents/stack.md already hold the rules you need (PR titles, never edit the version or
+     CHANGELOG). Read further only to explain releases to someone, or to change release configuration. -->
 
-The version lives in exactly two places, and they must always agree: `src/qbt_rules/__version__.py` and `pyproject.toml`. Versions follow PEP 440 (`X.Y.Z`, with optional `aN`/`bN`/`rcN`/`.postN`/`.devN` suffixes for pre-releases).
+Releases are automated by [release-please](https://github.com/googleapis/release-please). Nobody edits a version number or the changelog by hand, and nobody pushes tags.
 
-### Bumping the Version
+## Versioning
 
-Use the provided script rather than editing the files by hand:
+- [Semantic Versioning](https://semver.org/), with tags `vX.Y.Z`. Before 1.0, a breaking change bumps the minor version and a feature bumps the patch.
+- The version is derived from Conventional Commit messages on `main`. PRs are squash-merged, so it's the **PR title** that counts:
 
-```bash
-./scripts/bump-version.sh patch   # X.Y.Z -> X.Y.(Z+1)
-./scripts/bump-version.sh minor   # X.Y.Z -> X.(Y+1).0
-./scripts/bump-version.sh major   # X.Y.Z -> (X+1).0.0
-```
+| PR title | Bump | CHANGELOG section |
+|---|---|---|
+| `feat: ...` | minor (patch before 1.0) | ✨ Features |
+| `fix: ...` | patch | 🐛 Bug Fixes |
+| `perf: ...` | patch | ⚡ Performance |
+| `feat!: ...`, or `BREAKING CHANGE:` in the body | major (minor before 1.0) | ⚠ Breaking changes |
+| `refactor:`, `docs:`, `revert:` | patch | their own sections |
+| `build:`, `ci:`, `test:`, `chore:` | none on their own | hidden |
 
-This updates both version files, commits (`chore: Bump version to X.Y.Z`), and creates an annotated tag `vX.Y.Z` — but doesn't push anything. Review before pushing:
+- The *PR title* check enforces the format. A wrong type means a wrong version, so reviewers check it.
+- The version lives in `pyproject.toml` and `.release-please-manifest.json`; `qbt_rules.__version__` reads the installed metadata. CI fails if the two files disagree.
 
-```bash
-git log -1
-git tag -n vX.Y.Z
-git push && git push --tags
-```
+## How a release happens
 
-### What Happens on Tag Push
+1. Merge PRs to `main` as usual.
+2. On every push to `main`, release-please updates a single open **Release PR** (`chore: release X.Y.Z`). It bumps the version, writes the new `CHANGELOG.md` entry from the commit titles, and moves the image tag in `contrib/`. A follow-up job refreshes `uv.lock` on the same PR.
+3. Review the Release PR like any other: is the version right, and does the changelog read well? Fix a wording problem by editing the PR *description* under the version heading (release-please keeps that), or fix the original commit's PR title and rerun the *Release* workflow.
+4. The Release PR runs the wiki check in **strict** mode: any leftover `<!-- guidance -->` skeleton text in `docs/wiki/` blocks the release.
+5. Merge it. release-please tags `vX.Y.Z` and publishes the GitHub Release with the changelog entry, and the release image is built and pushed: `ghcr.io/andronics/qbt-rules:X.Y.Z`, `:X.Y`, `:X` (from 1.0), and `:latest`.
 
-Pushing a `v*` tag triggers two workflows:
+Other images: `:edge` and `:main-<sha>` are built from every push to `main`, and `:<branch>` and `:<branch>-<sha>` from `dev/**` and `feat/**` branches. Branch images are deleted after 7 days.
 
-1. **`release.yml`** — re-validates that `__version__.py` and `pyproject.toml` both match the pushed tag (this is why manually creating a tag without running `bump-version.sh` first fails here: the version files won't have been bumped, so they won't match). It then installs the package, smoke-tests the critical imports, generates release notes by grouping commits since the previous tag under Conventional Commit prefixes (`feat`/`fix`/`refactor`/`chore`), and publishes a GitHub Release. A tag containing `a`, `b`, or `rc` is automatically marked as a pre-release.
-2. **`docker-build.yml`** — builds and pushes the image to `ghcr.io/andronics/qbt-rules` with several tags at once (see below).
+## Pre-releases and hotfixes
 
-Because the release notes are generated from commit messages, prefixing commits with `feat:`/`fix:`/`refactor:`/`chore:` (as `bump-version.sh`'s own commit does) directly determines which section of the changelog a change shows up under.
+- **Pre-release:** run the *Release* workflow after adding `"prerelease": true` and `"prerelease-type": "rc"` for the package in `release-please-config.json`, in a PR. Remove them again for the final release.
+- **First release** is `0.1.0`, and `feat:` stays a patch bump until 1.0. Leave 0.x with the force below.
+- **Force a version:** a commit with `Release-As: 1.0.0` in its body (an empty `chore:` commit is fine) makes the next Release PR use that version.
+- **Hotfix:** a `fix:` PR to `main` and a release as usual. There are no long-lived release branches.
+- **Rebuild an old image:** run the *Docker image* workflow manually with `tag: vX.Y.Z`. It builds that tag with today's Docker files and never moves `:latest`, unless you tick it.
 
-### Docker Tag Reference
+## Dependencies pinned to a git tag
 
-A single tagged release (say `v1.2.3`) produces all of these at once:
+Dependabot can't update a dependency pinned to a GitHub tag, such as `"NAME @ git+https://github.com/OWNER/REPO@v1.2.3"`: it looks the bare name up on PyPI instead. The weekly *Tag check* workflow (`python-tag-check.yml`, Monday 05:00 UTC) does it: for each such pin, in `[project]` dependencies, optional dependencies, dependency groups or a `[tool.uv.sources]` `tag =`, it finds the repository's highest `vX.Y.Z` tag and opens one PR, `chore(deps): bump NAME from vOLD to vNEW` on `tag-check/NAME`, with the pin's line rewritten and `uv lock --upgrade-package NAME`. A major bump, or a minor one below 1.0, adds "(breaking)" to the title. Branch, commit and pre-release pins are listed in the job summary and never bumped. `scripts/tag-check.py --dry-run` shows what it would do.
 
-| Tag | Meaning | Stability |
-|-----|---------|-----------|
-| `1.2.3` | Exact version | Immutable — pin production deployments to this |
-| `1.2` | Latest patch within this minor version | Moves forward on every `1.2.x` patch release |
-| `1` | Latest minor/patch within this major version | Moves forward on every `1.x.x` release |
-| `latest` | Most recent tagged release | Moves on every release |
-| `edge` | Most recent build of the default branch | Moves on every push to `main`, may be unstable |
+- **Treat a Dependabot PR for such a name as suspect:** it proposes whatever PyPI has under that name, which may be someone else's package. Close it.
+- **interpose** (the settings engine `config.py` uses) is one: its bumps come from the tag check, and `dependabot.yml` ignores the name.
+- Without the release App, CI doesn't run on these PRs: close and reopen one to run it. A private dependency needs the App, installed on that repository.
 
-For anything long-running, pin to the exact version tag (`1.2.3`) rather than `latest` or `edge` — those are floating tags that change out from under a deployment on the next release, and `edge` in particular can be ahead of anything that's actually been released.
+Setup note for maintainers: Release PRs opened with the default `GITHUB_TOKEN` don't trigger CI. The organisation's release GitHub App (`RELEASE_APP_CLIENT_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret) fixes that; see template-python's README.

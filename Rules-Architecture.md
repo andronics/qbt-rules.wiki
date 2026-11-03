@@ -24,6 +24,7 @@ flowchart TD
 ```
 
 **Reading the diagram:**
+
 - Rounded oval — entry point (job received).
 - Double-bordered box — a loop; everything downstream repeats once per item in the set (rules first, then torrents within each matching rule).
 - Diamond — a branch; follow the edge matching the outcome.
@@ -56,7 +57,7 @@ rejected at load time (a silent collision would merge two different rules'
 
 For the human-readable text `id` intentionally isn't good at, set the
 optional `meta.description` on the rule. It's used in logs, the read-only
-dashboard, and CLI output (`--list-rules`) whenever present, falling back to
+dashboard, and CLI output (`qbt-rules rules list`) whenever present, falling back to
 `id` when it isn't:
 
 ```yaml
@@ -89,6 +90,7 @@ Rules support three logical groups that can be combined:
 - **`none`:** No conditions can be true (**NOT** logic)
 
 **Evaluation Order:**
+
 1. All three groups are evaluated independently
 2. The rule matches only if **all groups pass**
 3. Empty/missing groups are skipped (treated as pass)
@@ -163,6 +165,7 @@ The engine uses **dot notation** to access different qBittorrent API endpoints e
 **Dot Notation Format:** `endpoint.property`
 
 **Examples:**
+
 - `info.name` → Torrent name from torrents/info endpoint
 - `trackers.url` → Tracker URLs from torrents/trackers endpoint
 - `files.name` → File names from torrents/files endpoint
@@ -181,11 +184,13 @@ The engine uses **dot notation** to access different qBittorrent API endpoints e
 | `app.*` | /app/preferences | First use (global) | Per execution | 1 call total |
 
 **Caching Behavior:**
+
 - **info.***: Already loaded, zero cost
 - **Per-torrent fields**: Called once per torrent, then cached for that execution
 - **Global fields**: Called once total, shared across all torrents
 
 **Performance Tips:**
+
 - Use `info.*` fields whenever possible (free)
 - Avoid expensive fields (`files.*`, `trackers.*`) in high-frequency webhooks
 - Global fields (`transfer.*`, `app.*`) are cheap to use
@@ -193,6 +198,7 @@ The engine uses **dot notation** to access different qBittorrent API endpoints e
 **Collection Field Behavior:**
 
 Some fields return **lists** (collections):
+
 - `trackers.*` - List of trackers
 - `files.*` - List of files
 - `peers.*` - List of peers

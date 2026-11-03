@@ -6,7 +6,7 @@ A new `Scheduler` component runs inside the server process, structurally similar
 
 ### Configuration
 
-Add a `schedule:` list to `config.yml`, alongside `server:`/`queue:`:
+Add a `schedule:` list to `config.yaml`, alongside `server:`/`queue:`:
 
 ```yaml
 schedule:
@@ -34,21 +34,19 @@ QBT_RULES_SCHEDULE_1_CRON="0 3 * * *"
 QBT_RULES_SCHEDULE_1_CONTEXT=nightly
 ```
 
-If **any** `QBT_RULES_SCHEDULE_0_CRON` is set, the environment-defined schedule **entirely replaces** `config.yml`'s `schedule:` list — the two aren't merged, consistent with how every other field's environment variable overrides its `config.yml` value outright. Setting `_0_CRON` without a matching `_0_CONTEXT` (or vice versa) fails server startup with a clear error, same as a malformed `config.yml` entry.
+If **any** `QBT_RULES_SCHEDULE_0_CRON` is set, the environment-defined schedule **entirely replaces** `config.yaml`'s `schedule:` list — the two aren't merged, consistent with how every other field's environment variable overrides its `config.yaml` value outright. Setting `_0_CRON` without a matching `_0_CONTEXT` (or vice versa) fails server startup with a clear error, same as a malformed `config.yaml` entry.
 
-It's also **not hot-reloaded**: unlike `rules.yml`, changes require a server restart to take effect (matching the rest of `config.yml`, which is only read once at startup).
+It's also **not hot-reloaded**: unlike `rules.yml`, changes require a server restart to take effect (matching the rest of `config.yaml`, which is only read once at startup).
 
 ### What Happens When It Fires
 
-Firing a scheduled entry is identical to a job submitted any other way — same queue, same worker, same job lifecycle (`pending` → `processing` → `completed`/`failed`), visible via `--list-jobs`/`--job-status` or the [HTTP API Reference](HTTP-API-Reference)'s `/api/jobs` endpoints. There's no separate "scheduled job" concept to track.
+Firing a scheduled entry is identical to a job submitted any other way — same queue, same worker, same job lifecycle (`pending` → `processing` → `completed`/`failed`), visible via `qbt-rules jobs list`/`jobs status` or the [HTTP API Reference](HTTP-API-Reference)'s `/api/jobs` endpoints. There's no separate "scheduled job" concept to track.
 
 There's no misfire catch-up: if the server was down when a fire time passed, that occurrence is simply skipped — the same behavior an external cron job would have had.
 
-### Running with Multiple Server Workers
+### One Process, One Scheduler
 
-If you've set `server.workers` above `1` (see [In-Depth Configuration](In‐Depth-Configuration)), the scheduler still fires **exactly once per cron tick**, not once per worker. It's started before Gunicorn forks its worker processes and deliberately isn't restarted per-fork the way the background worker thread is — so it keeps running in the long-lived master process regardless of how many request-handling workers you've configured. You don't need to do anything to get this behavior; it's automatic.
-
-[Metrics](Metrics#fork-safety-why-this-needs-multiproc_dir-at-all) runs into the same category of problem (a naive in-process counter forked into unsynchronized per-worker copies) and solves it with a different mechanism (`prometheus_client`'s multiprocess mode, since counters — unlike the scheduler — genuinely need to run in every worker, not just the master).
+The server is one process, and the scheduler is a thread in it, so each entry fires **exactly once per cron tick**. `server.workers` must be `1`. Run only one server per qBittorrent instance: a second one (another container, or a second Kubernetes replica) would fire every entry again. If the scheduler thread dies, `/readyz` answers `503` naming it (see [Deployment](Deployment#probes)).
 
 ### Migrating from an External Cron Job
 
@@ -66,4 +64,4 @@ schedule:
     context: cron
 ```
 
-You can remove the external cron job (or sidecar container) once this is in place and confirmed working — check `--list-jobs` after the first expected fire time to confirm.
+You can remove the external cron job (or sidecar container) once this is in place and confirmed working — check `qbt-rules jobs list` after the first expected fire time to confirm.

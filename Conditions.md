@@ -13,6 +13,7 @@ If you find yourself writing the same condition block into multiple rules, see [
 | `none` | NOT | No conditions can be true | Exclusions or inverse matching |
 
 **Combining Groups:**
+
 - All three groups can be used together
 - **All groups must pass** for the rule to match
 - Empty/missing groups are ignored (treated as pass)
@@ -39,6 +40,7 @@ conditions:
 ```
 
 **Use Cases:**
+
 - **Narrow down matches** - Require multiple criteria
 - **Precise filtering** - All conditions must align
 - **Most common pattern** - Default choice for most rules
@@ -106,6 +108,7 @@ conditions:
 ```
 
 **Use Cases:**
+
 - **Match alternatives** - Multiple acceptable patterns
 - **Broad filtering** - "Either this OR that"
 - **List of exceptions** - Match any of several values
@@ -181,6 +184,7 @@ conditions:
 ```
 
 **Use Cases:**
+
 - **Exclusions** - Exclude specific cases
 - **Inverse filtering** - "Everything except..."
 - **"Unless" clauses** - Do action unless condition is true
@@ -233,7 +237,7 @@ conditions:
 
 You can use multiple groups together. **All groups must pass** for the rule to match.
 
-**Pattern 1: all + none ("Match these, except...")**
+#### Pattern 1: all + none ("Match these, except...")
 
 ```yaml
 conditions:
@@ -252,7 +256,7 @@ conditions:
 # Except: NOT in categories keep/seedbox/long-term
 ```
 
-**Pattern 2: any + all ("Match any of these, but also require...")**
+#### Pattern 2: any + all ("Match any of these, but also require...")
 
 ```yaml
 conditions:
@@ -273,7 +277,7 @@ conditions:
 # Match: (1080p OR 2160p) AND size > 5GB AND no category
 ```
 
-**Pattern 3: all + any + none (Complex filtering)**
+#### Pattern 3: all + any + none (Complex filtering)
 
 ```yaml
 conditions:
@@ -306,11 +310,12 @@ conditions:
 **New Feature:** You can nest `all`, `any`, and `none` groups inside each other for complex logical expressions.
 
 **How It Works:**
+
 - Instead of a field condition, provide another group (`all`, `any`, or `none`)
 - Nesting can be multiple levels deep
 - Useful for expressing complex boolean logic
 
-**Pattern 1: Nested ANY inside ALL**
+#### Pattern 1: Nested ANY inside ALL
 
 ```yaml
 conditions:
@@ -328,7 +333,7 @@ conditions:
 # Match: (state is uploading/stalledUP/pausedUP) AND (ratio >= 5.0 OR completed > 90 days ago)
 ```
 
-**Pattern 2: Nested ALL inside ANY**
+#### Pattern 2: Nested ALL inside ANY
 
 ```yaml
 conditions:
@@ -346,7 +351,7 @@ conditions:
 # Match: ((ratio >= 1.0 AND state = uploading) OR ratio < 0.1)
 ```
 
-**Pattern 3: Nested NONE inside ALL**
+#### Pattern 3: Nested NONE inside ALL
 
 ```yaml
 conditions:
@@ -364,7 +369,7 @@ conditions:
 # Match: size > 10GB AND NOT (in keep/seedbox OR private tracker)
 ```
 
-**Pattern 4: Multiple Nesting Levels**
+#### Pattern 4: Multiple Nesting Levels
 
 ```yaml
 conditions:
@@ -388,6 +393,7 @@ conditions:
 ```
 
 **Use Cases:**
+
 - **Complex cleanup rules** - Multiple criteria with fallbacks
 - **Conditional seeding** - Different strategies based on tracker type
 - **Priority management** - Tiered priority based on multiple factors
@@ -403,7 +409,7 @@ is the exception — it's an aggregate count across **all** torrents for this
 run, so a condition can gate on "how many torrents are already in state X"
 rather than only on the current torrent's own state.
 
-**Example: force-start queued public torrents, capped at N concurrently uploading**
+#### Example: force-start queued public torrents, capped at N concurrently uploading
 
 ```yaml
 conditions:
@@ -467,14 +473,14 @@ see that increment — it'll see next run's fetch instead.
 
 ### Operator Reference
 
-**Equality Operators**
+#### Equality Operators
 
 | Operator | Description | Value Types | Example |
 |----------|-------------|-------------|---------|
 | `==` | Exact match (equals) | string, number, boolean | `info.category == "movies"` |
 | `!=` | Not equal | string, number, boolean | `info.state != "error"` |
 
-**Comparison Operators**
+#### Comparison Operators
 
 | Operator | Description | Value Types | Example |
 |----------|-------------|-------------|---------|
@@ -486,11 +492,12 @@ see that increment — it'll see next run's fetch instead.
 | `smaller_than` | Less than (human-readable sizes) | string with units (KB, MB, GB, TB) | `info.size smaller_than "100MB"` |
 
 **Size Operators (v0.3.0+):**
+
 - `larger_than` and `smaller_than` accept human-readable size strings
 - Supported units: `KB`, `MB`, `GB`, `TB` (case-insensitive)
 - Examples: `"50GB"`, `"100MB"`, `"1TB"`, `"500KB"`
 
-**String Operators**
+#### String Operators
 
 | Operator | Description | Case Sensitive | Example |
 |----------|-------------|----------------|---------|
@@ -498,14 +505,14 @@ see that increment — it'll see next run's fetch instead.
 | `not_contains` | Does not contain | Yes | `info.name not_contains "sample"` |
 | `matches` | Regex pattern match | Depends on regex | `info.name matches "(?i).*s\d{2}e\d{2}.*"` |
 
-**List Operators**
+#### List Operators
 
 | Operator | Description | Example |
 |----------|-------------|---------|
 | `in` | Value is in list | `info.state in ["error", "missingFiles"]` |
 | `not_in` | Value is not in list | `info.category not_in ["keep", "seedbox"]` |
 
-**Time Operators**
+#### Time Operators
 
 | Operator | Description | Value Format | Example |
 |----------|-------------|--------------|---------|
@@ -513,6 +520,7 @@ see that increment — it'll see next run's fetch instead.
 | `newer_than` | Unix timestamp newer than | "N days" or "N hours" | `info.completion_on newer_than "7 days"` |
 
 **Time Value Formats:**
+
 - Days: `"7 days"`, `"30 days"`, `"1 day"`
 - Hours: `"12 hours"`, `"48 hours"`, `"1 hour"`
 - Minutes: `"30 minutes"`, `"90 minutes"`, `"1 minute"`
@@ -527,6 +535,7 @@ see that increment — it'll see next run's fetch instead.
 #### Collection Field Behavior
 
 For collection fields (`trackers.*`, `files.*`, `peers.*`, `webseeds.*`):
+
 - **Positive operators** (`==`, `contains`, `in`, `matches`, `>`, `<`, ...) check if **ANY item** in the collection matches — returns `true` if at least one item matches.
 - **Negation operators** (`!=`, `not_in`, `not_contains`) are the exception and check if **ALL items** satisfy the negation — i.e. none of the items positively match. This is intentional: with tags `["private", "iptorrent.com"]`, `not_contains: "private"` must be `false` (the torrent *is* tagged private), which only holds if every item independently fails to match "private". An ANY-based negation would incorrectly return `true` because the `"iptorrent.com"` tag alone "doesn't contain private".
 - An empty collection satisfies negation operators (`true`) and fails every positive operator (`false`).

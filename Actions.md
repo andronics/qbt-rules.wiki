@@ -30,6 +30,7 @@ If the same action sequence shows up in multiple rules, see [Reusable References
 | `arr_blocklist` | Blocklist a bad download in Sonarr/Radarr, optionally triggering a re-search | No | `service`, `remove_from_client`, `search` |
 
 **Idempotent Actions:**
+
 - **Yes**: Skipped if already in desired state (logged as "skipped")
 - **No**: Always execute
 
@@ -49,6 +50,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Pause well-seeded torrents to free bandwidth
 - Stop torrents in error state
 - Pause torrents exceeding ratio requirements
@@ -86,6 +88,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Resume paused torrents
 - Auto-start torrents meeting criteria
 - Re-enable stopped torrents after fixes
@@ -122,6 +125,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Prioritize private tracker torrents under ratio
 - Force-seed important torrents
 - Override queue limits for specific content
@@ -160,6 +164,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Hand a torrent back to the queue once it's met the condition that justified force-starting it (e.g. ratio target reached)
 - Free up a budget slot in a quota-gated rotation scheme once a torrent no longer needs priority
 - Undo a `force_start` applied by an earlier rule without also pausing the torrent
@@ -201,6 +206,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Fix stalled downloads near completion
 - Verify files after external modification
 - Troubleshoot corrupted data
@@ -237,6 +243,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Update tracker stats immediately
 - Fix tracker communication issues
 - Refresh peer list
@@ -284,6 +291,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Remove old completed torrents
 - Clean up errored torrents
 - Delete torrents with missing files
@@ -356,6 +364,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Auto-categorize by content type
 - Organize by tracker
 - Group by resolution or quality
@@ -421,6 +430,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Tag by content attributes
 - Mark torrents by tracker
 - Flag for manual review
@@ -484,6 +494,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Clean up temporary tags
 - Remove outdated markers
 - Clear automation flags
@@ -532,6 +543,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Reset tagging completely
 - Enforce specific tag set
 - Clear all tags and apply new ones
@@ -583,6 +595,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Throttle well-seeded torrents
 - Prioritize bandwidth for new uploads
 - Limit old torrents to free bandwidth
@@ -647,6 +660,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Throttle large downloads
 - Prevent bandwidth saturation
 - Prioritize specific torrents
@@ -696,6 +710,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Bump newly-imported episodes of an actively-watched show to the front of the queue
 - Push large, low-priority archival torrents to the back so active downloads finish first
 - De-prioritize torrents that are close to a ratio/seeding-time cleanup threshold anyway
@@ -744,6 +759,7 @@ Not to be confused with the `*_priority` actions above, which move the whole tor
 **Idempotent:** Yes. Files already at the requested priority are left alone, and if no matching file needs changing the action is skipped. The new priorities are visible to `files.priority` in later rules of the same run.
 
 **Notes:**
+
 - Shares the per-run file list with `files.*` conditions, so a rule that matched on `files.name` doesn't fetch it twice.
 - Right after a torrent is added, qBittorrent may not have loaded its file list yet. The action then logs a warning, does nothing, and is retried on the next run. Run it from `torrent-imported` and a scheduled context, or a later context, to be sure it applies.
 - An invalid `priority` or `pattern` is logged as an error when the rule runs and nothing is changed.
@@ -767,6 +783,7 @@ actions:
 ```
 
 **Use Cases:**
+
 - Skip sample files, extras, or `.nfo`/`.txt` clutter
 - Download only the main video in a multi-file release
 - Raise the priority of the first files of a large pack so they finish first
@@ -830,6 +847,7 @@ actions:
 **Message templating:** any field from [Available Fields](Available-Fields)'s `info.*` category works as a `{placeholder}` — the torrent dict is passed to Python's `str.format()` directly. `{tags}` is a special case: `info.tags` is qBittorrent's raw comma-separated string (`"hd,new"`, no space), so `notify` cleans it up into a friendly `", "`-joined list before templating. Referencing a field the torrent doesn't have logs a warning and skips firing — it won't crash the rule.
 
 **Use Cases:**
+
 - Get pinged when a rule deletes something, so you can catch a bad rule before it does real damage
 - Track down auto-categorization or cleanup activity without digging through logs
 - Alert on rules that flag content for manual review (see [Security](Security#content-safety-rules))
@@ -906,7 +924,7 @@ actions:
 
 **Idempotent:** No (always makes the API calls; if the torrent isn't in the arr's queue anymore, it's a non-fatal skip — see below)
 
-**Requires configuration:** `integrations.sonarr.url`/`.api_key` and/or `integrations.radarr.url`/`.api_key` in `config.yml` — see [In-Depth Configuration](In‐Depth-Configuration). The action fails (logs an error, doesn't crash the rule) if the referenced service isn't configured.
+**Requires configuration:** `integrations.sonarr.url`/`.api_key` and/or `integrations.radarr.url`/`.api_key` in `config.yaml` — see [In-Depth Configuration](In-Depth-Configuration). The action fails (logs an error, doesn't crash the rule) if the referenced service isn't configured.
 
 **Syntax:**
 
@@ -975,7 +993,9 @@ actions:
         message: "Blocklisted {name} -- review before re-searching"
 ```
 
-**Reduce Duplicate Notifications:** `notify` has no idempotency tracking — a rule re-evaluated across multiple contexts (`torrent-imported`, `download-finished`, a recurring sweep) fires again every time it still matches. If that's not what you want, pair it with `add_tag` plus a condition excluding already-tagged torrents:
+### Reduce Duplicate Notifications
+
+`notify` has no idempotency tracking — a rule re-evaluated across multiple contexts (`torrent-imported`, `download-finished`, a recurring sweep) fires again every time it still matches. If that's not what you want, pair it with `add_tag` plus a condition excluding already-tagged torrents:
 
 ```yaml
 - id: notify-once-per-torrent

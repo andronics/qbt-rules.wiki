@@ -1,20 +1,38 @@
+# Quick Start
 
-### Prerequisites
+From nothing to a working qbt-rules in a few minutes. Everything else is in [In-Depth Configuration](In-Depth-Configuration) and [Deployment](Deployment).
 
-- Docker and Docker Compose
-- qBittorrent with Web UI enabled
+## Prerequisites
 
-### Installation
+- Docker and Docker Compose (or any OCI runtime)
+- qBittorrent with Web UI enabled (see [below](#enable-the-qbittorrent-web-ui))
+- For running from source: Python >= 3.13 and [uv](https://docs.astral.sh/uv/)
 
-qbt-rules is distributed as a Docker image only (`ghcr.io/andronics/qbt-rules`) — there is no PyPI package to install for end users.
+## Install
 
-```bash
+qbt-rules is distributed as a container image, `ghcr.io/andronics/qbt-rules` (`linux/amd64` and `linux/arm64`) — there is no PyPI package to install for end users.
+
+```sh
+docker pull ghcr.io/andronics/qbt-rules:latest
+```
+
+From source, for development or a bare-metal install:
+
+```sh
+uv tool install git+https://github.com/andronics/qbt-rules
+```
+
+Bare metal, the config file is `/etc/qbt-rules/config.yaml` (missing is fine); `--config FILE` or `QBT_RULES_CONFIG` picks another. State, `rules.yml` included, goes in `/var/lib/qbt-rules` (`QBT_RULES_STATE_DIR`), which must be writable by the user running the server.
+
+### Docker Compose
+
+```sh
 # Create directory structure
-mkdir -p qbt-rules/config
+mkdir -p qbt-rules/config qbt-rules/state
 cd qbt-rules
 ```
 
-**Create `docker-compose.yml`:**
+**Create `compose.yml`:**
 
 ```yaml
 services:
@@ -23,9 +41,10 @@ services:
     container_name: qbt-rules
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
-      - ./config:/config
+      - ./config:/etc/qbt-rules:ro   # config.yaml, if you want one
+      - ./state:/var/lib/qbt-rules   # rules.yml, the job queue and the rules editor's history
     environment:
       # Server configuration
       QBT_RULES_SERVER_API_KEY: "your-secure-api-key-here"  # Change this!
@@ -35,35 +54,41 @@ services:
       QBT_RULES_QBITTORRENT_USERNAME: "admin"
       QBT_RULES_QBITTORRENT_PASSWORD: "adminpass"
 
-      # Queue (SQLite default)
+      # Queue (SQLite default, stored in the state directory)
       QBT_RULES_QUEUE_BACKEND: "sqlite"
-      QBT_RULES_QUEUE_SQLITE_PATH: "/config/qbt-rules.db"
 
       # Start in dry-run: rules only log what they would do. Set to "false"
-      # once you've reviewed rules.yml -- the default rules include deletes
+      # once you've reviewed rules.yml
       QBT_RULES_DRY_RUN: "true"
 
-      # User/group the container runs as and that owns ./config
+      # User/group the container runs as and that owns ./state, so the
+      # rules editor can save state/rules.yml
       # (default 1000:1000; Unraid uses 99:100)
       # PUID: 1000
       # PGID: 1000
 ```
 
+The repository's [contrib/docker/compose.yml](https://github.com/andronics/qbt-rules/blob/main/contrib/docker/compose.yml) is the same thing with the full hardening (read-only root, no capabilities beyond what the entrypoint needs): see [Deployment](Deployment).
+
 The CLI client (`docker exec qbt-rules qbt-rules ...`) uses the server's API key automatically, so one key is enough.
 
-On first run, default configuration files (`config.default.yml` and `rules.default.yml`) are copied automatically into `/config` as `config.yml` and `rules.yml` if those don't already exist — you don't need to fetch example configs yourself before starting the container.
+Config lives in `/etc/qbt-rules`, read-only: just `config.yaml`, which is optional (the variables above are enough). State lives in `/var/lib/qbt-rules`, the image's volume: `rules.yml`, the job queue `qbt-rules.db`, and the rules editor's `.history/`. The log goes to the console (`docker compose logs`). Nothing is copied in on first start: with no `rules.yml` there are no rules until you write one, in `./state/rules.yml` or in the dashboard's rules editor, which creates the file on its first save. [contrib/rules.example.yml](https://github.com/andronics/qbt-rules/blob/main/contrib/rules.example.yml) is a starting point.
+
+> **Upgrading from a release that used `/config`?** That volume is no longer read, with no fallback. See [In-Depth Configuration](In-Depth-Configuration#migrating-from-010x) for which file goes where.
+
+## First run
 
 ### Start the Server
 
 ```bash
 # Start container
-docker-compose up -d
+docker compose up -d
 
 # Check health
 curl http://localhost:5000/api/health
 
 # View logs
-docker-compose logs -f qbt-rules
+docker compose logs -f qbt-rules
 ```
 
 ### Enable the qBittorrent Web UI
@@ -75,7 +100,7 @@ docker-compose logs -f qbt-rules
 
 ### Your First Rule
 
-Edit `config/rules.yml` (mounted from your host at `./config/rules.yml`):
+Edit `state/rules.yml` (mounted at `/var/lib/qbt-rules/rules.yml`), or open the dashboard's rules editor at `http://localhost:5000/rules/edit`:
 
 ```yaml
 rules:
@@ -105,6 +130,7 @@ rules:
 ```
 
 **What this rule does:**
+
 1. **Matches:** Torrents with "1080p", "2160p", or "4k" in the name (case-insensitive)
 2. **AND:** Currently have no category assigned
 3. **Actions:** Sets category to "Movies-HD" and adds tags
@@ -117,13 +143,14 @@ Run the CLI client from inside the server's container — no separate install ne
 
 ```bash
 # Dry-run mode (see what would happen without making changes)
-docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --wait
+docker exec qbt-rules qbt-rules execute --dry-run --context torrent-imported --wait
 ```
 
-> **Before v0.10.0, `--dry-run` on a client command was ignored and the job ran for real.** On an older version, preview with `QBT_RULES_DRY_RUN: "true"` on the server instead, or upgrade.
+> **0.11 changed the CLI:** commands come first (`qbt-rules execute --context ...`, not 0.10.x's `qbt-rules --context ...`). See [CLI Reference](CLI-Reference#migrating-from-010x).
 
 **Expected output (job runs, then reports results):**
-```
+
+```text
 2026-01-05 12:00:00 | INFO | Job abc123 queued (context=torrent-imported)
 2026-01-05 12:00:00 | INFO | Successfully authenticated with qBittorrent
 2026-01-05 12:00:00 | INFO | Loaded 1 rules (execute in file order)
@@ -136,10 +163,11 @@ docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --wait
 **Run for real** (remove `--dry-run`):
 
 ```bash
-docker exec qbt-rules qbt-rules --context torrent-imported --wait
+docker exec qbt-rules qbt-rules execute --context torrent-imported --wait
 ```
 
 **Using the HTTP API instead of the CLI client:**
+
 ```bash
 # Queue a job
 curl -X POST "http://localhost:5000/api/execute?context=torrent-imported&key=your-api-key"
@@ -148,20 +176,32 @@ curl -X POST "http://localhost:5000/api/execute?context=torrent-imported&key=you
 curl "http://localhost:5000/api/jobs?key=your-api-key" | jq
 ```
 
+Open `http://localhost:5000` for the [dashboard](Dashboard) and log in with the API key. When the results look right, set `QBT_RULES_DRY_RUN: "false"` and `docker compose up -d` again.
+
 **Other useful commands:**
 
 ```bash
-# Validate rules syntax
-docker exec qbt-rules qbt-rules --validate
+# Validate the settings and rules.yml (line numbers for every problem)
+docker exec qbt-rules qbt-rules validate
 
-# List all enabled rules
-docker exec qbt-rules qbt-rules --list-rules
+# List the rules in the order they run
+docker exec qbt-rules qbt-rules rules list
 
-# Debug with trace logging
-docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --trace --wait
+# The effective settings, and where each came from
+docker exec qbt-rules qbt-rules config
 
-# Override log level
-docker exec qbt-rules qbt-rules --dry-run --context torrent-imported --log-level DEBUG --wait
+# Recent jobs, and one job's result
+docker exec qbt-rules qbt-rules jobs list
+docker exec qbt-rules qbt-rules jobs status <job-id>
 ```
 
-Congratulations! You've created your first automation rule. Continue reading for comprehensive documentation, starting with [Contexts](Contexts) to understand how jobs get triggered in the first place.
+Congratulations! You've created your first automation rule.
+
+## Next steps
+
+- [Contexts](Contexts): how jobs get triggered in the first place (webhooks, cron, manual runs)
+- [Conditions](Conditions), [Available Fields](Available-Fields) and [Actions](Actions): everything a rule can check and do
+- [In-Depth Configuration](In-Depth-Configuration): every setting
+- [CLI Reference](CLI-Reference): every `qbt-rules` flag
+- [Deployment](Deployment): Docker Compose, Redis, upgrading
+- [Troubleshooting](Troubleshooting) if something doesn't work

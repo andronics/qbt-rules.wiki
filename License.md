@@ -1,6 +1,7 @@
 This project is released into the **public domain** under the [Unlicense](https://unlicense.org/).
 
 You are free to:
+
 - Use commercially
 - Modify
 - Distribute
@@ -8,4 +9,4 @@ You are free to:
 
 **No attribution required.**
 
-See the [LICENSE](LICENSE) file for full details.
+See the [LICENSE](https://github.com/andronics/qbt-rules/blob/main/LICENSE) file for full details.

@@ -16,6 +16,7 @@ qbt-rules provides access to 10 field categories through dot notation: 9 from qB
 | `tracker.*` | trackie `/snapshot` *(optional, v0.8.0+)* | 1 total (global), only if a rule uses it | Per execution | Tracker-side seeding stats: H&R status, required seed time, tracker ratio, account ratio |
 
 **Performance Notes:**
+
 - **info.***: Already loaded, use freely
 - **Per-torrent fields**: Cached after first use for that torrent
 - **Global fields**: Cached after first use, shared across all torrents
@@ -23,7 +24,7 @@ qbt-rules provides access to 10 field categories through dot notation: 9 from qB
 
 ### Core Torrent Data
 
-**No additional API calls required - already loaded**
+**No additional API calls required - already loaded.**
 
 | Field | Type | Description | Example Values |
 |-------|------|-------------|----------------|
@@ -123,7 +124,7 @@ qbt-rules provides access to 10 field categories through dot notation: 9 from qB
 
 ### Tracker Collection
 
-**One API call per torrent (cached after first use)**
+**One API call per torrent (cached after first use).**
 
 **Collection:** Returns list of values. Positive operators check if **ANY** tracker matches; negation operators (`!=`/`not_in`/`not_contains`) check if **ALL** trackers satisfy the negation.
 
@@ -183,7 +184,7 @@ qbt-rules provides access to 10 field categories through dot notation: 9 from qB
 
 ### File Collection
 
-**One API call per torrent (cached after first use)**
+**One API call per torrent (cached after first use).**
 
 **Collection:** Returns list of values. Positive operators check if **ANY** file matches; negation operators (`!=`/`not_in`/`not_contains`) check if **ALL** files satisfy the negation.
 
@@ -285,7 +286,7 @@ conditions:
 
 ### Extended Properties
 
-**One API call per torrent (cached after first use)**
+**One API call per torrent (cached after first use).**
 
 Contains extended metadata not available in `info.*`.
 
@@ -357,7 +358,7 @@ Contains extended metadata not available in `info.*`.
 
 ### Global Transfer Info
 
-**Single API call per execution (cached, shared across all torrents)**
+**Single API call per execution (cached, shared across all torrents).**
 
 Global transfer statistics for the entire qBittorrent instance.
 
@@ -386,7 +387,7 @@ Global transfer statistics for the entire qBittorrent instance.
 
 ### Application Preferences
 
-**Single API call per execution (cached, shared across all torrents)**
+**Single API call per execution (cached, shared across all torrents).**
 
 qBittorrent application settings.
 
@@ -427,7 +428,7 @@ qBittorrent application settings.
 
 ### Aggregate Statistics
 
-**Zero API calls — computed once per run from the already-fetched torrent list, then kept live as actions execute**
+**Zero API calls — computed once per run from the already-fetched torrent list, then kept live as actions execute.**
 
 Unlike every other namespace, `stats.*` isn't a 1:1 mirror of a qBittorrent API
 endpoint. It's built in-process over all torrents the engine already fetched

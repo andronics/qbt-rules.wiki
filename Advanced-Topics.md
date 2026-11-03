@@ -17,6 +17,7 @@ if torrent["trackers.url"] contains "private":
 **Best practices:**
 
 1. **Access fields in order of expense:**
+
    ```yaml
    # Check cheap fields first
    all:
@@ -29,6 +30,7 @@ if torrent["trackers.url"] contains "private":
    ```
 
 2. **Reuse field references:**
+
    ```yaml
    # BAD: Multiple string operations
    any:
@@ -118,15 +120,19 @@ This section covers auto-*categorizing* torrents Sonarr/Radarr already added —
 1. **Configure qBittorrent webhook:**
    - Open qBittorrent → Tools → Options → Downloads
    - Set "Run external program on torrent added" to hit the server's HTTP API directly (fastest, no CLI process spawn):
+
    ```bash
    curl -X POST "http://qbt-rules:5000/api/execute?context=on_added&hash=%I&key=YOUR_API_KEY"
    ```
+
    Or, if you'd rather use the CLI client from inside the server's container:
+
    ```bash
-   docker exec qbt-rules qbt-rules --context on_added --hash "%I" --wait
+   docker exec qbt-rules qbt-rules execute --context on_added --hash "%I"
    ```
 
 2. **Create categorization rules:**
+
    ```yaml
    - id: categorize-sonarr-downloads
      context: on_added
@@ -149,6 +155,7 @@ While the system doesn't directly support script execution, you can:
 
 1. **Tag torrents** with automation rules
 2. **Monitor tags** with external script:
+
    ```bash
    #!/bin/bash
    # Watch for "process-me" tag
@@ -184,15 +191,9 @@ There's one server per qBittorrent instance — you don't run multiple standalon
 
 #### Concurrent Job Processing
 
-Jobs are queued (SQLite or Redis, see [In-Depth Configuration](In‐Depth-Configuration)) and picked up by background workers. If jobs are backing up under load, increase worker concurrency rather than running separate processes:
+Jobs are queued (SQLite or Redis, see [In-Depth Configuration](In-Depth-Configuration)) and run one at a time by the server's single worker thread. The server is one process: there is no worker count to raise (`server.workers` must be `1`), and a second server against the same qBittorrent would fire every scheduled job twice.
 
-```bash
-# config.yml
-server:
-  workers: 4   # default is 1
-```
-
-Multiple submitters (webhooks firing rapidly, a cron sweep, a manual run) are safe to fire concurrently — they all land in the same queue and get worked off in order by whichever workers are free. For genuinely high torrent counts, switching `queue.backend` from `sqlite` to `redis` reduces lock contention under heavy concurrent submission.
+Multiple submitters (webhooks firing rapidly, a cron sweep, a manual run) are safe to fire concurrently — they all land in the same queue and get worked off in order. For genuinely high torrent counts, switching `queue.backend` from `sqlite` to `redis` reduces lock contention under heavy concurrent submission.
 
 **Separating workloads by context** still makes sense — just point every submitter at the same server:
 
@@ -210,4 +211,4 @@ For very large torrent libraries (10,000+), there's no manual batching to config
 
 - Order conditions cheap-first within `all:` blocks so expensive fields (`files.*`, `peers.*`) are only checked once cheap fields (`info.category`, `info.state`) have already narrowed the match (see [Performance Optimization](#performance-optimization) above).
 - Scope webhook-triggered jobs to a single torrent with `&hash=%I` instead of re-evaluating the whole library on every event.
-- Increase `server.workers` if multiple jobs are queued concurrently and workers, not per-torrent evaluation, are the bottleneck.
+- Scope cron sweeps by context, so a big cleanup doesn't hold up the webhook jobs queued behind it.
