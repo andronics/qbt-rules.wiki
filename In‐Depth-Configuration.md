@@ -33,6 +33,8 @@
 | | `multiproc_dir` | string | `/tmp/qbt-rules-metrics` | Shared directory for `prometheus_client`'s multiprocess mode, required for correct metrics under `server.workers > 1` |
 | **logging** | `level` | string | `INFO` | Log level for both the console and the log file: `DEBUG`, `INFO`, `WARNING`, `ERROR`. `DEBUG` logs every rule evaluation per torrent, so the file grows quickly |
 | | `file` | string | `/config/qbt-rules.log` | Log file path |
+| | `max_bytes` | integer | `10485760` (10 MB) | Rotate the log file when it reaches this size: it is renamed to `qbt-rules.log.1` (older files shift to `.2`, `.3`, ...) and a new file is started. `0` disables rotation. With `server.workers > 1` each Gunicorn worker rotates the same file, so a few lines can land in the wrong file around a rotation |
+| | `backup_count` | integer | `5` | Number of rotated log files to keep |
 | | `trace_mode` | boolean | `false` | Include module/function/line numbers; enables `--trace`-style detail for every job |
 | | `http_access` | boolean | `false` | Log every HTTP request (including health checks) — noisy, off by default |
 | *(top-level)* | `version` | integer | `1` | Schema marker (v0.7+), read via `config.get('version', 1)`. Not consulted by qbt-rules today — a forward-compat hook for future migrations. Safe to leave as-is |
@@ -92,6 +94,8 @@ metrics:
 logging:
   level: INFO
   file: /config/qbt-rules.log
+  max_bytes: 10485760
+  backup_count: 5
   trace_mode: false
   http_access: false
 ```
@@ -129,6 +133,8 @@ There is no `${VARIABLE_NAME}` or `${VARIABLE_NAME:-default}` expansion syntax i
 | `metrics.multiproc_dir` | `QBT_RULES_METRICS_MULTIPROC_DIR` |
 | `logging.level` | `QBT_RULES_LOGGING_LEVEL` |
 | `logging.file` | `QBT_RULES_LOGGING_FILE` |
+| `logging.max_bytes` | `QBT_RULES_LOGGING_MAX_BYTES` |
+| `logging.backup_count` | `QBT_RULES_LOGGING_BACKUP_COUNT` |
 | `logging.trace_mode` | `QBT_RULES_LOGGING_TRACE_MODE` |
 | `logging.http_access` | `QBT_RULES_LOGGING_HTTP_ACCESS` |
 
